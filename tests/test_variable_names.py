@@ -14,8 +14,8 @@ HOUSE_FORM = [
     "Probe-Variable", "Probe-VariableUpright", "Probe-VariableItalic", "Probe-WidthVariableUpright",
     "Probe-OpticalSizeVariableItalic", "Probe-WidthVariable", "Probe-CustomVariableUpright",
     "ProbeCollection-Variable", "ProbeDisplayCondensed-Variable", "ProbeDisplayCondensed-VariableItalic",
-    "ProbeBlack-WidthVariableItalic", "Probe-VariableOblique", "AugureStereoLight-WidthVariable", "RobotoFlex-CustomVariable",
-    "ProbeAlt-Variable", "ParchWeight-CustomVariableUpright",
+    "ProbeBlack-WidthVariableItalic", "Probe-VariableOblique", "ProbeStereoLight-WidthVariable", "WidgetFlex-CustomVariable",
+    "ProbeAlt-Variable", "ProbeWeight-CustomVariableUpright",
 ]
 REWRITERS = [
     "normalize", "numbers", "compound", "abbreviations", "styles", "capitalize-after-hyphen",

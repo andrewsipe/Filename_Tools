@@ -8,7 +8,7 @@ Examples:
   OneThousand -> 1000
   Eleven -> 11
   Twelve -> 12
-  HelveticaOne-OneHundred -> Helvetica1-100
+  SampleOne-OneHundred -> Sample1-100
 
 Handles both CamelCase/PascalCase (OneHundred) and space-separated (One Hundred) formats.
 Processes each segment independently to avoid cross-boundary combinations.
@@ -108,7 +108,7 @@ def split_camelcase(word: str) -> List[str]:
         OneHundred -> ['One', 'Hundred']
         OneThousand -> ['One', 'Thousand']
         Eleven -> ['Eleven']
-        HelveticaOne -> ['Helvetica', 'One']
+        SampleOne -> ['Sample', 'One']
     """
     if not word:
         return []

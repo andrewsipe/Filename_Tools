@@ -252,8 +252,8 @@ def normalize_delimiters(filename: str) -> Tuple[str, bool]:
     - After underscore/space removal AND next char is lowercase
 
     Examples:
-        helvetica_neue-bold.ttf      → HelveticaNeue-Bold.ttf
-        HelveticaNeue-BoldItalic.ttf → HelveticaNeue-BoldItalic.ttf (no change)
+        sample_neue-bold.ttf      → SampleNeue-Bold.ttf
+        SampleNeue-BoldItalic.ttf → SampleNeue-BoldItalic.ttf (no change)
         my_font-semibold.ttf         → MyFont-Semibold.ttf
     """
     stem, suffixes = _split_stem_and_suffixes(filename)
@@ -421,7 +421,7 @@ def reorder_widths(filename: str) -> Tuple[str, bool]:
     """
     Move width terms to start of style part (after hyphen).
 
-    Helvetica-BoldCondensed.ttf → Helvetica-CondensedBold.ttf
+    Sample-BoldCondensed.ttf → Sample-CondensedBold.ttf
     """
     stem, suffixes = _split_stem_and_suffixes(filename)
 
@@ -497,7 +497,7 @@ def reorder_optical_sizes(filename: str) -> Tuple[str, bool]:
     """
     Move optical size terms from style part to end of family part.
 
-    Helvetica-BoldDisplay.ttf → HelveticaDisplay-Bold.ttf
+    Sample-BoldDisplay.ttf → SampleDisplay-Bold.ttf
     """
     stem, suffixes = _split_stem_and_suffixes(filename)
 
@@ -577,8 +577,8 @@ def insert_regular_weight(filename: str) -> Tuple[str, bool]:
     """
     Add Regular after width-only specifications.
 
-    Helvetica-Condensed.ttf → Helvetica-CondensedRegular.ttf
-    Helvetica-CondensedItalic.ttf → Helvetica-CondensedRegularItalic.ttf
+    Sample-Condensed.ttf → Sample-CondensedRegular.ttf
+    Sample-CondensedItalic.ttf → Sample-CondensedRegularItalic.ttf
     """
     stem, suffixes = _split_stem_and_suffixes(filename)
 

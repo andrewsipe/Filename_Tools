@@ -171,7 +171,7 @@ _SINGLE_CAP_NUMBER = (
 # Multi-part decimal numbers (1.2.3, 2.3.4) - must have at least two periods
 _DECIMAL_NUMBER = r"\d+(?:\.\d+)+"  # 0.1, 1.2, 1.2.3, 2.3.4.5
 # Capitalized word, non-greedy to stop before capital, single-cap-number, digit, or special characters
-_CAPITALIZED_WORD = r"[A-Z]?[a-z]+?(?=[A-Z]|(?<![A-Z])[A-Z]\d|\d|[&!*(){}\[\]?,;$\-%@']|$)"  # Queen, Sans, ttp (stops before capital+number, digits, or special characters including apostrophe
+_CAPITALIZED_WORD = r"[A-Z]?[a-z]+?(?=[A-Z]|(?<![A-Z])[A-Z]\d|\d|[&!*(){}\[\]?,;$\-%@'.]|$)"  # Queen, Sans, ttp (stops before capital+number, digits, or special characters including apostrophe
 _ALL_CAPS_SEQUENCE = r"[A-Z]{2,}"  # KWAK, UI (but not single letters like "R")
 _SINGLE_UPPERCASE = r"[A-Z]"  # Single uppercase letter (e.g., "U" in "FitU&lc")
 _DIGITS = r"\d+"  # 2, 10, 123
@@ -433,7 +433,9 @@ def format_pascal_words(value: str) -> str:
         return ""
 
     # Split at underscores and spaces (a name that already has spaces is not PascalCase) and drop empties
-    segments = [seg for seg in re.split(r"[_\s]+", value) if seg]
+    # A period is dropped and breaks words like a space ("Lto.UnicoreLab" -> "Lto Unicore Lab"), except inside a
+    # number ("1.2"), where it is a decimal point.
+    segments = [seg for seg in re.split(r"[_\s]+|(?<!\d)\.+|\.+(?!\d)", value) if seg]
 
     # Tokenize each segment and format tokens
     formatted_tokens = []

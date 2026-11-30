@@ -131,14 +131,31 @@ def _sorted_terms_by_length(terms: set[str]) -> list[str]:
     return sorted(terms, key=lambda t: (-len(t), t.lower()))
 
 
+def _starts_a_word(raw: str, start: int) -> bool:
+    """True when ``raw[start:]`` begins a new word: a capital after a lowercase letter or digit,
+    anything after a non-letter, or any position in an all-caps name. "Mix" must not lose its
+    "x", nor "Teletext" its "text"."""
+    if start <= 0:
+        return True
+    prev, here = raw[start - 1], raw[start]
+    if not prev.isalpha():
+        return True
+    if raw.isupper():
+        return True
+    return here.isupper() and prev.islower()
+
+
 def _peel_trailing_term(raw: str, terms: set[str]) -> tuple[str, Optional[str]]:
-    """Remove the longest matching trailing term from PascalCase raw string."""
+    """Remove the longest matching trailing term from PascalCase raw string.
+
+    A term is only peeled at a word boundary, so "Teletext" keeps its "text" and "Mix" its "x".
+    """
     for term in _sorted_terms_by_length(terms):
-        if raw.endswith(term) and len(raw) > len(term):
-            return raw[: -len(term)], term
-        # Case-insensitive fallback
-        if raw.lower().endswith(term.lower()) and len(raw) > len(term):
-            return raw[: -len(term)], raw[-len(term) :]
+        if len(raw) <= len(term):
+            continue
+        start = len(raw) - len(term)
+        if raw.lower().endswith(term.lower()) and _starts_a_word(raw, start):
+            return raw[:start], raw[start:]
     return raw, None
 
 
@@ -554,13 +571,15 @@ def slots_usable_for_policy(slots: Optional[VariableFilenameSlots]) -> bool:
     return slots.is_valid
 
 
-def resolve_variable_slots(filepath: str, *, name: Optional[str] = None) -> Optional[VariableFilenameSlots]:
+def resolve_variable_slots(filepath: str, *, name: Optional[str] = None, slope_decision: Optional[str] = None) -> Optional[VariableFilenameSlots]:
     """Variable-font slots for a font file, or None for a static font.
 
     The font's tables decide whether it is variable, which axes are free and the slope (DECISIONS.md, Area 5); the
     filename supplies the family and the locked optical size, width and weight. A file that cannot be opened falls
     back to its filename alone. ``name`` is the filename to read the family from when the file currently sits under
-    another name (fontrenamer moves files to temporary names first).
+    another name (fontrenamer moves files to temporary names first). ``slope_decision`` ("italic" or "upright") is the
+    family-wide answer from ``core_slope_resolver``: when given, it settles the slope word instead of the font's own
+    flags and names, which go stale. A font with a free slope axis keeps the bare Variable either way.
     """
     from FontCore.core_variable_traits import analyze_variable_traits
 
@@ -586,7 +605,15 @@ def resolve_variable_slots(filepath: str, *, name: Optional[str] = None) -> Opti
         slots = slots_from_plain_filename(basename)
     if not slots_usable_for_policy(slots):
         return None
-    return apply_variable_traits(slots, traits)
+    resolved = apply_variable_traits(slots, traits)
+    if slope_decision in ("italic", "upright") and traits.slope != "free":
+        if slope_decision == "upright":
+            if slots.slope and re.fullmatch(r"(?i)cursive|corsiva|kursiv", slots.slope):
+                return resolved  # an upright alternate keeps its own word: Upright would clash with the family's real Upright
+            return replace(resolved, slope=None, upright=True, slope_free=False)
+        word = traits.slope_word or slots.slope or "Italic"
+        return replace(resolved, slope=word, upright=None, slope_free=False)
+    return resolved
 
 
 __all__ = [

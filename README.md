@@ -1,92 +1,77 @@
 # Filename Tools
 
-**Version 0.8.4**
+**Version 0.8.4** · [Docs](https://andrewsipe.github.io/Filename_Tools/)
 
-Clean, normalize and reorder the terms in font **filenames** so a collection follows one naming pattern. Each tool does one job; `filenametools cleaner` bundles the common ones.
+A font collection gathered from many sources ends up with filenames in every style: `Probe Semi Bold Italic.otf`, `Probe-BdIt.otf`, `Probe_ItalicCondensed.ttf`. That makes a folder hard to scan, and the other font tools build names from these filenames.
 
-Where it fits: run it before [FontNameID](https://github.com/andrewsipe/FontNameID) builds names from the filenames. Variable filenames are left alone; [FileRenamer](https://github.com/andrewsipe/FileRenamer) sets those. The full order is on FontCore's [run order](https://andrewsipe.github.io/FontCore/run-order.html) page.
+`filenametools` cleans them up into one pattern, `Family-WidthWeightSlope`: it expands abbreviations, joins compound words, puts the words in a consistent order and adds a missing `Regular`.
 
-Docs: <https://andrewsipe.github.io/Filename_Tools/>
+## What it does
+
+- **Finds the problems first.** `check` lists filenames that need a look, without renaming anything.
+- **Cleans up in one pass.** `cleaner` does the usual fixes together, light or thorough as you choose.
+- **Fixes one thing at a time** when you'd rather: expand `Reg` to `Regular`, turn `Semi Bold` into `Semibold`, `One` into `1`, remove repeated words.
+- **Puts words in order**, so widths, weights and slopes always sit in the same place.
+- **Leaves variable fonts alone.** Their filenames follow their own form, which [FileRenamer](https://github.com/andrewsipe/FileRenamer) sets.
 
 ## Install
 
-Preferred: [uv](https://docs.astral.sh/uv/):
+You need [uv](https://docs.astral.sh/uv/), a small tool that installs Python command-line apps:
 
 ```bash
 uv tool install "git+https://github.com/andrewsipe/Filename_Tools.git"
-# later: uv tool upgrade filenametools
 ```
 
-From a clone: `uv tool install --editable .` (edits take effect immediately).
+To update later, run `uv tool upgrade filenametools`.
 
-Requires Python 3.10+. FontCore is vendored in `FontCore/` (see `FontCore/VENDOR.md`), so there is nothing else to install.
+## Try it safely
 
-## One command
-
-`filenametools <target> [options] PATH ...` — each target is one of the original single-purpose scripts, options unchanged. `filenametools <target> -h` lists them.
-
-**Look first (these change nothing)**
-
-| Target | Was | What it does |
-|---|---|---|
-| `check` | `FNT_Check.py` | List filenames that need a look (no hyphen, extra hyphens, stray spaces, cut-short words like `Cond`, filename vs name records) |
-| `patterns` | `FNT_PatternAnalyzer.py` | Find the naming patterns in a text file that lists one filename per line |
-| `corpus` | `FNT_CorpusPatternAnalyzer.py` | Report which words and word pairs the filenames use |
-
-**Do the usual clean-up in one go**
-
-| Target | Was | What it does |
-|---|---|---|
-| `cleaner` | `FontFiles_Cleaner.py` | The usual clean-up in one pass, with light to heavy workflows |
-
-**Fix the words**
-
-| Target | Was | What it does |
-|---|---|---|
-| `normalize` | `FNT_Normalizer.py` | Make a term's spelling and case consistent |
-| `compound` | `FNT_CompoundWordNormalizer.py` | Put compound words in the house form (`Semi Bold` → `Semibold`, `Semi Condensed` → `SemiCondensed`, `XX Condensed` → `XXCondensed`) |
-| `abbreviations` | `FNT_AbbreviationsExpander.py` | Expand abbreviations (`Reg` → `Regular`) |
-| `styles` | `FNT_StyleNameExpander.py` | Expand style-name abbreviations |
-| `numbers` | `FNT_NumberWordConverter.py` | Number words to digits (`One` → `1`) |
-| `dedupe-words` | `FNT_WordDeduplicator.py` | Remove duplicate words |
-| `capitalize-after-hyphen` | `FNT_CapitalizeAfterHyphen.py` | Capitalize words after hyphens |
-
-**Fix hyphens and add Regular**
-
-| Target | Was | What it does |
-|---|---|---|
-| `hyphenation` | `FNT_HyphenationConsistency.py` | Put hyphens in a consistent place |
-| `regular` | `FNT_RegularInserterEnhanced.py` | Insert a missing `Regular` |
-
-**Put the terms in order**
-
-| Target | Was | What it does |
-|---|---|---|
-| `reorder` | (the four below) | `reorder widths`, `reorder slopes`, `reorder optical`, `reorder replace`: the same as the old names, which still work |
-| `reorder-widths` | `FNT_ReorderWidths.py` | Reorder width terms |
-| `reorder-slopes` | `FNT_ReorderSlopes.py` | Reorder slope terms |
-| `reorder-optical` | `FNT_ReorderOpticalSizes.py` | Reorder optical-size terms |
-| `reorder-replace` | `FNT_ReorderFind-n-Replace.py` | Move words you name to just after the hyphen (`-F WORD`) |
-
-Suggested order: `check`, then `cleaner` (or the single commands you need), then `regular`, then the reorder commands. Everything outside the first group renames files on disk, so preview each one with `-n` first. The ones used most are `normalize`, `reorder-widths`, `reorder-slopes` and `capitalize-after-hyphen`.
-
-## Quick start
+Every command except `check`, `patterns` and `corpus` renames files, with no backup. Work on a copy and preview with `-n`:
 
 ```bash
-filenametools check fonts/ -r               # list names that need a look (renames nothing)
-filenametools cleaner fonts/ -r -n          # preview the unified cleaner, recursive
-filenametools reorder-widths fonts/ -r -n
-filenametools normalize fonts/ -r
+filenametools check -r fonts/           # what needs a look; renames nothing
+filenametools cleaner -n -r fonts/      # preview the clean-up
+filenametools cleaner -r fonts/         # do it
 ```
 
-Most targets take `-r/--recursive`, `-n/--dry-run`, `-v/--verbose` and `--no-preview`. Always run a dry run first: these tools rename files on disk.
+A good order: `check`, then `cleaner` (or the single commands you need), then `regular`, then the `reorder` commands.
 
-The scripts still live in the `filenametools/` package (`python -m filenametools.FNT_Normalizer ...`).
+## Part of a set of font tools
 
-## Notes
+Filename_Tools is one of a few small tools for collecting and cleaning up fonts. Each does one job, and they're meant to run in this order:
 
-- `word2number` is required for the `numbers` target.
-- The commands are grouped by job in `filenametools -h` and above. The names are unchanged. Overlaps that remain (the three `reorder-*` commands, `abbreviations` vs `styles`, `compound` vs the house `Semibold` style) are listed in `PRODUCT_REFINEMENT_NOTES.md`.
+| Tool | What it does |
+|---|---|
+| [FontCatalyst](https://github.com/andrewsipe/FontCatalyst) | Turns web fonts (WOFF, WOFF2) back into fonts you can install |
+| **Filename_Tools** | Tidies filenames into one pattern |
+| [FileRenamer](https://github.com/andrewsipe/FileRenamer) | Renames font files from the names inside them, and sets aside duplicates |
+| [FontNameID](https://github.com/andrewsipe/FontNameID) | Fixes the names inside the fonts |
+| [FontFixer](https://github.com/andrewsipe/FontFixer) | Fixes italic, bold and other technical settings |
+| [Ebrium](https://github.com/andrewsipe/Ebrium) | Evens out line spacing across a family |
+
+The [run order](https://andrewsipe.github.io/FontCore/run-order.html) page explains why. For variable fonts, [VarFontStudio](https://github.com/andrewsipe/VarFontStudio) is a Mac app for the step after these: planning instances and their names.
+
+## Reference
+
+`filenametools <command> -h` lists each command's options. Most take `-r` (include subfolders), `-n` (preview) and `-v` (more detail).
+
+| Command | What it does |
+|---|---|
+| `check` | Lists filenames that need a look: no hyphen, extra hyphens, stray spaces, cut-short words like `Cond`, a filename that disagrees with the font's names |
+| `patterns` | Finds the naming patterns in a text file of filenames |
+| `corpus` | Reports which words and word pairs the filenames use |
+| `cleaner` | The usual clean-up in one pass |
+| `normalize` | Makes a word's spelling and capitals consistent |
+| `compound` | Puts compound words in the house form: `Semi Bold` → `Semibold`, `Semi Condensed` → `SemiCondensed` |
+| `abbreviations`, `styles` | Expand abbreviations (`Reg` → `Regular`) |
+| `numbers` | Number words to digits (`One` → `1`; needs `word2number`) |
+| `dedupe-words` | Removes repeated words |
+| `capitalize-after-hyphen` | Capitalizes the word after the hyphen |
+| `hyphenation` | Puts the hyphen in a consistent place |
+| `regular` | Adds a missing `Regular` |
+| `reorder` | `reorder widths`, `slopes` or `optical` moves those words into place; `reorder replace -F WORD` moves words you name to just after the hyphen |
+
+The older command names (`reorder-widths` and so on) and script names still work. The [docs site](https://andrewsipe.github.io/Filename_Tools/) has more.
 
 ## Development
 
@@ -94,4 +79,4 @@ The scripts still live in the `filenametools/` package (`python -m filenametools
 uv venv && uv pip install -e ".[test]" && pytest
 ```
 
-Refresh the vendored FontCore from inside a FontCore checkout: `python tools/vendor_fontcore.py sync ../Filename_Tools`.
+The shared code in `FontCore/` is copied in from [FontCore](https://github.com/andrewsipe/FontCore); change it there, not here. Product notes are in `PRODUCT_REFINEMENT_NOTES.md`, and changes in the [changelog](CHANGELOG.md).

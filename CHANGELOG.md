@@ -19,22 +19,22 @@ FontCore 0.11.6 vendored (see `FontCore/VENDOR.md`).
 
 ## [0.8.2] - 2026-11-26
 
-FontCore 0.11.2 vendored: a locked weight word is written only when the filename states it. The name table and `usWeightClass` are no longer read for a weight, and there is no `Weight` placeholder (`Danfo-Variable` becomes `Danfo-CustomVariableUpright`). A locked `Regular` the filename states is still written.
+FontCore 0.11.2 vendored: a locked weight word is written only when the filename states it. The name table and `usWeightClass` are no longer read for a weight, and there is no `Weight` placeholder (`Probe-Variable` becomes `Probe-CustomVariableUpright`). A locked `Regular` the filename states is still written.
 
 ## [0.8.1] - 2026-11-26
 
-FontCore 0.11.1 vendored: a locked `Regular` is written as a weight word (`AugureStereoRegular-WidthVariable` is not `AugureStereo-WidthVariable`); `Normal` and `Roman` are not read as weights, and ID2 saying Regular is not evidence of one.
+FontCore 0.11.1 vendored: a locked `Regular` is written as a weight word (`ProbeRegular-WidthVariable` is not `Probe-WidthVariable`); `Normal` and `Roman` are not read as weights, and ID2 saying Regular is not evidence of one.
 
 ## [0.8.0] - 2026-11-26
 
 FontCore 0.11.0 vendored (see `FontCore/VENDOR.md`).
 
 ### Changed
-- `check` follows the third variable form: `Probe-WidthVariableItalic`, `AugureStereoLight-WidthVariable`, `ParchWeight-CustomVariableUpright` and `ProbeAlt-Variable` are house form; `Probe-VariableWidth`, `Probe-VariableBlack` and `Probe-VariableAlt` are flagged with the new name.
+- `check` follows the third variable form: `Probe-WidthVariableItalic`, `ProbeLight-WidthVariable`, `ProbeWeight-CustomVariableUpright` and `ProbeAlt-Variable` are house form; `Probe-VariableWidth`, `Probe-VariableBlack` and `Probe-VariableAlt` are flagged with the new name.
 
 ## [0.7.2] - 2026-11-26
 
-FontCore 0.10.2 vendored: a locked `Regular` weight word is kept (`AugureStereo-VariableRegular` is no longer mistaken for a free weight), and is dropped only when the font has a free weight axis.
+FontCore 0.10.2 vendored: a locked `Regular` weight word is kept (`Probe-VariableRegular` is no longer mistaken for a free weight), and is dropped only when the font has a free weight axis.
 
 ## [0.7.1] - 2026-11-26
 

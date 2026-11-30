@@ -1,7 +1,7 @@
 """Variable-font filenames are set by `fontrenamer` from the font's tables (FontCore DECISIONS.md, Area 5).
 
 The filename commands work on words in a static style (a width moves behind the hyphen, a slope gets reordered), which
-would undo the variable form `ProbeDisplayCondensed-Variable3AxisItalic`. So every rewriting command leaves a file
+would undo the variable form `ProbeDisplayCondensed-WidthVariableItalic`. So every rewriting command leaves a file
 with a variable marker alone, and `check` reports the ones that are not in the house form.
 """
 

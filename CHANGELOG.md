@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.4] - 2026-11-30
+
+FontCore 0.22.2 vendored (see `FontCore/VENDOR.md`): filenames are read with a period as a word break, and a width or optical-size word is split off only where a new word starts.
+
+### Fixed
+- `check` described variable filenames with an older form. It now names the current one, `Family{OpticalSize}{Width}{Weight}-{Extras}Variable{Slope}`, says a fixed weight belongs in the family (`ProbeBlack-Variable`), and points to `fontrenamer --variable-only`.
+
+### Changed
+- A docs site: commands grouped by job, and why variable filenames are left alone.
+
 ## [0.8.3] - 2026-11-26
 
 FontCore 0.11.6 vendored (see `FontCore/VENDOR.md`).

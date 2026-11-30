@@ -99,14 +99,14 @@ def _variable_findings(stem: str) -> List[Finding]:
     if slots is None:
         return []
     if not slots.is_valid:
-        return [Finding("variable-weight", "a weight word comes before Variable (a weight belongs after it: Probe-VariableBlack)")]
+        return [Finding("variable-weight", "a weight word comes right before Variable; a fixed weight belongs in the family (ProbeBlack-Variable)")]
     wanted = house_form(stem)
     if wanted and _squash(wanted) != _squash(stem):
         return [
             Finding(
                 "variable-form",
-                "the variable name is not in the house form {Family}{Optical}{Width}-Variable{Axes}{Weight}{Slope}; "
-                "the axes can only be read from the font, so run fontrenamer to set them",
+                "the variable name is not in the house form Family{OpticalSize}{Width}{Weight}-{Extras}Variable{Slope}; "
+                "the free axes can only be read from the font, so run fontrenamer --variable-only to set them",
                 wanted,
             )
         ]

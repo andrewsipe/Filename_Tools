@@ -1,10 +1,12 @@
 # Filename Tools
 
-**Version 0.4.1**
+**Version 0.8.4**
 
 Clean, normalize and reorder the terms in font **filenames** so a collection follows one naming pattern. Each tool does one job; `filenametools cleaner` bundles the common ones.
 
-Typical pipeline: **filenametools** → name-table fixes ([FontNameID](https://github.com/andrewsipe/FontNameID)) → rename from metadata ([FileRenamer](https://github.com/andrewsipe/FileRenamer)).
+Where it fits: run it before [FontNameID](https://github.com/andrewsipe/FontNameID) builds names from the filenames. Variable filenames are left alone; [FileRenamer](https://github.com/andrewsipe/FileRenamer) sets those. The full order is on FontCore's [run order](https://andrewsipe.github.io/FontCore/run-order.html) page.
+
+Docs: <https://andrewsipe.github.io/Filename_Tools/>
 
 ## Install
 

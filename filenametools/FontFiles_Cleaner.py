@@ -629,7 +629,7 @@ def deduplicate_words(filename: str) -> Tuple[str, bool]:
     """
     Remove repeated words while preserving delimiters.
 
-    Neptun-Süd-Wide-Süd-Wide-SemiBold.ttf → Neptun-Süd-Wide-SemiBold.ttf
+    Widget-Süd-Wide-Süd-Wide-SemiBold.ttf → Widget-Süd-Wide-SemiBold.ttf
     """
     stem, suffixes = _split_stem_and_suffixes(filename)
 

@@ -3,7 +3,7 @@
 Remove duplicate/repeated words in filenames while preserving delimiters.
 
 Example:
-  Neptun-Süd-Wide-Süd-Wide-SemiBold.ttf -> Neptun-Süd-Wide-SemiBold.ttf
+  Widget-Süd-Wide-Süd-Wide-SemiBold.ttf -> Widget-Süd-Wide-SemiBold.ttf
 
 Rules:
 - Deduplicate case-insensitively using Unicode NFC + casefold for comparison.

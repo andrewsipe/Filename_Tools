@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- WOFF2 fonts open on a normal install: the fonttools dependency now includes its WOFF support (brotli). Before, a WOFF2 font failed with a message asking you to install brotli.
+
 ## [0.8.4] - 2026-11-30
 
 FontCore 0.22.2 vendored (see `FontCore/VENDOR.md`): filenames are read with a period as a word break, and a width or optical-size word is split off only where a new word starts.

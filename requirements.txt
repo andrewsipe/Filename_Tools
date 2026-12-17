@@ -2,7 +2,7 @@
 # These scripts normalize and clean font filenames using various strategies.
 
 # Core dependencies (required by all scripts)
-fonttools>=4.40.0
+fonttools[woff]>=4.40.0
 rich>=13.0.0
 
 # Number word conversion (used by FNT_NumberWordConverter.py)

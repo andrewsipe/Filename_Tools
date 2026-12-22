@@ -22,7 +22,7 @@ TARGETS: Dict[str, Tuple[str, str]] = {
     "compound": ("FNT_CompoundWordNormalizer", "put compound words in the house form (Semi Bold -> Semibold)"),
     "abbreviations": ("FNT_AbbreviationsExpander", "expand abbreviations (Reg -> Regular)"),
     "styles": ("FNT_StyleNameExpander", "expand style-name abbreviations"),
-    "capitalize-after-hyphen": ("FNT_CapitalizeAfterHyphen", "capitalize words after hyphens"),
+    "capitalize": ("FNT_CapitalizeAfterHyphen", "capitalize after hyphens, and around words you name (-F WORD)"),
     "hyphenation": ("FNT_HyphenationConsistency", "put hyphens in a consistent place"),
     "dedupe-words": ("FNT_WordDeduplicator", "remove duplicate words"),
     "regular": ("FNT_RegularInserterEnhanced", "insert a missing Regular"),
@@ -41,13 +41,16 @@ GROUPS: List[Tuple[str, List[str]]] = [
     ("Do the usual clean-up in one go", ["cleaner"]),
     (
         "Fix the words",
-        ["normalize", "compound", "abbreviations", "styles", "numbers", "dedupe-words", "capitalize-after-hyphen"],
+        ["normalize", "compound", "abbreviations", "styles", "numbers", "dedupe-words", "capitalize"],
     ),
     ("Fix hyphens and add Regular", ["hyphenation", "regular"]),
     ("Put the terms in order", ["reorder", "reorder-widths", "reorder-slopes", "reorder-optical", "reorder-replace"]),
 ]
 
 # `filenametools reorder <family> ...` is the same as `filenametools reorder-<family> ...`; the old names stay.
+# Old target names that still work.
+RENAMED = {"capitalize-after-hyphen": "capitalize"}
+
 REORDER_FAMILIES = ("widths", "slopes", "optical", "replace")
 REORDER_DESCRIPTION = "move terms into place: reorder widths | slopes | optical | replace"
 
@@ -95,7 +98,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"filenametools {__version__}")
         return 0
 
-    target, rest = argv[0], argv[1:]
+    target, rest = RENAMED.get(argv[0], argv[0]), argv[1:]
     if target == "reorder":
         if not rest or rest[0] not in REORDER_FAMILIES:
             given = f" '{rest[0]}'" if rest else ""

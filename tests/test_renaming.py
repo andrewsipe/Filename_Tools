@@ -32,7 +32,7 @@ def test_other_files_are_left_alone(tmp_path, target):
 
 def test_a_change_of_capitals_gets_no_copy_number(tmp_path):
     (tmp_path / "Probe-bold.otf").write_bytes(b"")
-    _run("capitalize-after-hyphen", str(tmp_path))
+    _run("capitalize", str(tmp_path))
     assert [p.name for p in tmp_path.iterdir()] == ["Probe-Bold.otf"]
 
 
@@ -45,7 +45,7 @@ def test_a_taken_name_gets_a_number_and_overwrite_is_gone(tmp_path):
     assert (tmp_path / "Probe-Regular.otf").read_bytes() == b"B"
 
 
-@pytest.mark.parametrize("target", ["cleaner", "capitalize-after-hyphen"])
+@pytest.mark.parametrize("target", ["cleaner", "capitalize"])
 def test_the_gaps_stay_when_there_is_no_hyphen(tmp_path, target):
     (tmp_path / "Probe Semi Bold Italic.otf").write_bytes(b"")
     (tmp_path / "Probe_bold-italic.otf").write_bytes(b"")
@@ -53,3 +53,18 @@ def test_the_gaps_stay_when_there_is_no_hyphen(tmp_path, target):
     names = sorted(p.name for p in tmp_path.iterdir())
     assert "Probe Semi Bold Italic.otf" in names, names
     assert "ProbeBold-Italic.otf" in names, names
+
+
+def test_capitalize_sets_a_named_word_apart(tmp_path):
+    for name in ("Probe-boldcondensed.otf", "Probe-extracondensedbold.otf", "Probe-cutbold.otf"):
+        (tmp_path / name).write_bytes(b"")
+    _run("capitalize", "-F", "condensed,cut", str(tmp_path))
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "Probe-BoldCondensed.otf", "Probe-CutBold.otf", "Probe-ExtraCondensedBold.otf",
+    ]
+
+
+def test_the_old_capitalize_name_still_works(tmp_path):
+    (tmp_path / "Probe-bold.otf").write_bytes(b"")
+    assert _run("capitalize-after-hyphen", str(tmp_path)).returncode == 0
+    assert [p.name for p in tmp_path.iterdir()] == ["Probe-Bold.otf"]

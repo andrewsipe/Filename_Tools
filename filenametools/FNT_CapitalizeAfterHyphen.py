@@ -169,8 +169,8 @@ def capitalize_after_width_terms(text: str, width_terms: Iterable[str]) -> str:
 
 
 def capitalize_after_needles(text: str, needles: Sequence[str]) -> str:
-    """For each needle, scan left-to-right (non-overlapping). After each match, uppercase the next
-    character only if it is a lowercase letter; otherwise leave the string unchanged at that spot."""
+    """Make each needle a word of its own: uppercase its first letter and the letter right after it,
+    only where they are lowercase (non-overlapping, left to right)."""
     s = text
     for raw in needles:
         needle = raw.strip()
@@ -183,7 +183,7 @@ def capitalize_after_needles(text: str, needles: Sequence[str]) -> str:
         while i < len(s):
             if i + nlen <= len(s) and s[i : i + nlen].lower() == nl:
                 end = i + nlen
-                parts.append(s[i:end])
+                parts.append(s[i].upper() + s[i + 1 : end])
                 if end < len(s):
                     c = s[end]
                     if c.isalpha() and c.islower():
@@ -360,10 +360,10 @@ def parse_args(argv: Iterable[str]) -> argparse.Namespace:
         "--find",
         metavar="WORDS",
         help=(
-            'Comma-separated substrings: after each match, uppercase only the following '
-            "character when it is lowercase; leave existing capitals untouched. "
-            'Case-insensitive match (e.g. -F Cut,Rough). Also protects exact-word '
-            "matches from --title-case."
+            "words to set apart, comma-separated: capitalize each one and the letter after it "
+            "(boldcondensed -> BoldCondensed with -F Condensed). Existing capitals stay. "
+            "Matching ignores case and also finds the word inside longer words. "
+            "Also protects exact-word matches from --title-case"
         ),
     )
     parser.add_argument(

@@ -66,7 +66,7 @@ The [run order](https://andrewsipe.github.io/FontCore/run-order.html) page expla
 | `abbreviations`, `styles` | Expand abbreviations (`Reg` → `Regular`) |
 | `numbers` | Number words to digits (`One` → `1`; needs `word2number`) |
 | `dedupe-words` | Removes repeated words |
-| `capitalize-after-hyphen` | Capitalizes the word after the hyphen |
+| `capitalize` | Capitalizes the word after the hyphen. `-F Condensed` also sets a word apart: `boldcondensed` becomes `BoldCondensed` |
 | `hyphenation` | Puts the hyphen in a consistent place |
 | `regular` | Adds a missing `Regular` |
 | `reorder` | `reorder widths`, `slopes` or `optical` moves those words into place; `reorder replace -F WORD` moves words you name to just after the hyphen |

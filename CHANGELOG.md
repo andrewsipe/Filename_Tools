@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- `capitalize-after-hyphen` is now `capitalize`. The old name still works. `-F WORD` now sets the word apart: it capitalizes the word itself as well as the letter after it, so `-F Condensed` turns `boldcondensed` into `BoldCondensed`. Before, only the letter after it changed.
+
 ### Fixed
 - Every command now renames font files only. Eight commands used to rename any file in the folder, so a photo or a PDF next to your fonts could get a new name.
 - A change of capitals alone (`Probe-bold` to `Probe-Bold`) no longer goes through a copy number. On a Mac the new name looked taken, so the file became `Probe-Bold (1).otf` until a clean-up pass fixed it.

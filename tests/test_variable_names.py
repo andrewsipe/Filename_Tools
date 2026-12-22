@@ -18,7 +18,7 @@ HOUSE_FORM = [
     "ProbeAlt-Variable", "ProbeWeight-CustomVariableUpright",
 ]
 REWRITERS = [
-    "normalize", "numbers", "compound", "abbreviations", "styles", "capitalize-after-hyphen",
+    "normalize", "numbers", "compound", "abbreviations", "styles", "capitalize",
     "hyphenation", "dedupe-words", "regular", "reorder-widths", "reorder-slopes", "reorder-optical",
 ]
 

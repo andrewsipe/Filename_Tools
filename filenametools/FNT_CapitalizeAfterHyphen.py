@@ -34,20 +34,16 @@ Safety:
 - By default, on conflicts a unique name like "name (1).ext" is generated, then
   cleaned up to remove the " (n)" suffix when possible.
 - Use --conflict=skip to skip conflicting files.
-- Use --conflict=overwrite to overwrite existing files (use with caution).
-- Use --no-cleanup to keep " (n)" suffixes when they're created.
 
 Usage:
   python FNT_CapitalizeAfterHyphen.py PATH [PATH ...]
   python FNT_CapitalizeAfterHyphen.py DIR -r -w -F Cut,Rough
   python FNT_CapitalizeAfterHyphen.py DIR -t -F RGB
-  python FNT_CapitalizeAfterHyphen.py DIR --no-cleanup  # Keep " (n)" suffixes
 """
 
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from pathlib import Path
 from typing import Iterable, Sequence, Tuple
@@ -55,6 +51,7 @@ from typing import Iterable, Sequence, Tuple
 # ruff: noqa: E402
 
 import FontCore.core_console_styles as cs
+from filenametools.renaming import iter_target_files, taken, unique_destination
 from filenametools.variable_names import is_variable_filename
 from FontCore.core_font_style_dictionaries import ALL_WIDTH_TERMS
 
@@ -238,104 +235,6 @@ def build_new_filename(
     return f"{new_stem}{suffix}"
 
 
-def insert_before_extension(filename: str, insertion: str) -> str:
-    """Insert a string before the extension(s) of the filename.
-
-    For multi-part extensions, the insertion is added before the first dot
-    of the extension chain, e.g., name.tar.gz -> name{ins}.tar.gz.
-    """
-    p = Path(filename)
-    suffix = "".join(p.suffixes)
-    if not suffix:
-        return f"{filename}{insertion}"
-    stem = p.name[: -len(suffix)]
-    return f"{stem}{insertion}{suffix}"
-
-
-def ensure_unique_destination(path: Path) -> Path:
-    """Return a non-existing sibling Path by appending " (n)" before extension."""
-    if not path.exists():
-        return path
-
-    counter = 1
-    candidate = path
-    while candidate.exists():
-        candidate_name = insert_before_extension(path.name, f" ({counter})")
-        candidate = path.with_name(candidate_name)
-        counter += 1
-    return candidate
-
-
-def iter_target_files(root: Path, recursive: bool) -> Iterable[Path]:
-    """Yield files under root. If root is a file, yield it. If a dir, iterate.
-
-    Directories themselves are not renamed to avoid traversal issues.
-    """
-
-    def _is_hidden(p: Path) -> bool:
-        try:
-            parts = p.relative_to(root).parts
-        except Exception:
-            parts = p.parts
-        return any(seg.startswith(".") for seg in parts)
-
-    if root.is_file():
-        if not _is_hidden(root):
-            yield root
-        return
-
-    if root.is_dir():
-        if recursive:
-            for file_path in root.rglob("*"):
-                if file_path.is_file() and not _is_hidden(file_path):
-                    yield file_path
-        else:
-            for file_path in root.iterdir():
-                if file_path.is_file() and not _is_hidden(file_path):
-                    yield file_path
-
-
-def cleanup_numbered_duplicates(
-    root: Path, recursive: bool, dry_run: bool, verbose: bool
-) -> None:
-    """Remove ' (n)' suffixes from filenames when the clean name is available."""
-    # Pattern to match " (n)" before extension
-    pattern = re.compile(r"^(.+) \((\d+)\)(\..+)?$")
-
-    for file_path in iter_target_files(root, recursive):
-        match = pattern.match(file_path.name)
-        if not match:
-            continue
-
-        base_name = match.group(1)
-        extension = match.group(3) or ""
-        clean_name = f"{base_name}{extension}"
-
-        clean_path = file_path.with_name(clean_name)
-        if not clean_path.exists():
-            # Use same StatusIndicator for both dry-run and normal mode
-            # DRY prefix will be added automatically when dry_run=True
-            cs.StatusIndicator("updated", dry_run=dry_run).add_message(
-                "cleanup"
-            ).add_values(old_value=file_path.name, new_value=clean_name).emit()
-
-            if dry_run:
-                continue
-
-            try:
-                file_path.rename(clean_path)
-            except Exception as exc:
-                cs.StatusIndicator("error", dry_run=dry_run).add_file(
-                    file_path.name
-                ).with_explanation(
-                    f"cleanup error: failed to rename {file_path.name} -> {clean_name}: {exc}"
-                ).emit()
-        elif verbose:
-            cs.StatusIndicator("unchanged").add_file(file_path.name).with_explanation(
-                "cleanup skip (target exists)"
-            ).emit()
-
-
 def compute_rename(
     file_path: Path,
     include_extension: bool,
@@ -385,15 +284,14 @@ def perform_rename(
         return
 
     destination = file_path.with_name(new_name)
-    if destination.exists():
+    if taken(destination, file_path):
         if conflict_strategy == "skip":
             cs.StatusIndicator("warning").add_file(file_path.name).with_explanation(
                 f"skip (exists): {file_path.name} -> {new_name}"
             ).emit()
             return
         elif conflict_strategy == "unique":
-            destination = ensure_unique_destination(destination)
-        # elif conflict_strategy == "overwrite": proceed with rename (will overwrite)
+            destination = unique_destination(destination)
 
     # Use same StatusIndicator for both dry-run and normal mode
     # DRY prefix will be added automatically when dry_run=True
@@ -474,27 +372,15 @@ def parse_args(argv: Iterable[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--conflict",
-        choices=("skip", "unique", "overwrite"),
+        choices=("skip", "unique"),
         default="unique",
-        help="when the new name is already taken: skip the file, add a number (unique), or overwrite (default: unique)",
+        help="when the new name is already taken: skip the file or add a number (unique) (default: unique)",
     )
     parser.add_argument(
         "-v",
         "--verbose",
         action="store_true",
         help="also list files that did not change, with more detail",
-    )
-    parser.add_argument(
-        "--cleanup",
-        action="store_true",
-        default=True,
-        help="after renaming, remove copy numbers like ' (2)' when the clean name is free (default: on)",
-    )
-    parser.add_argument(
-        "--no-cleanup",
-        action="store_false",
-        dest="cleanup",
-        help="don't remove copy numbers like ' (2)'",
     )
 
     return parser.parse_args(argv)
@@ -529,16 +415,6 @@ def main(argv: Iterable[str]) -> int:
                 title_case=args.title_case,
             )
 
-    # Cleanup pass to remove " (n)" suffixes
-    if args.cleanup and any_target:
-        if args.verbose:
-            print("\n--- Cleanup pass ---")
-        for raw_path in args.paths:
-            path = Path(raw_path)
-            if path.exists():
-                cleanup_numbered_duplicates(
-                    path, args.recursive, args.dry_run, args.verbose
-                )
 
     if not any_target:
         cs.StatusIndicator("info").add_message("nothing to do").emit()

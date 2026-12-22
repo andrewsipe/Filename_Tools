@@ -3,7 +3,16 @@
 ## [Unreleased]
 
 ### Fixed
+- Every command now renames font files only. Eight commands used to rename any file in the folder, so a photo or a PDF next to your fonts could get a new name.
+- A change of capitals alone (`Probe-bold` to `Probe-Bold`) no longer goes through a copy number. On a Mac the new name looked taken, so the file became `Probe-Bold (1).otf` until a clean-up pass fixed it.
+- `cleaner` leaves a name with no hyphen as it is. It used to remove the spaces, so `Probe Semi Bold Italic.otf` became `ProbeSemiBoldItalic.otf` and the break between family and style was lost. `check` flags these names instead.
+- `corpus` prints its report on screen. It used to write a file into your font folder, though it says it changes nothing.
 - WOFF2 fonts open on a normal install: the fonttools dependency now includes its WOFF support (brotli). Before, a WOFF2 font failed with a message asking you to install brotli.
+
+### Removed
+- `--conflict overwrite`. It renamed over the other font, so that font was gone. `skip` and `unique` (the default) remain. `cleaner`'s `--conflict` is gone too: it was never read.
+- The clean-up pass that removed copy numbers like ` (1)` after a run, with `--cleanup` and `--no-cleanup`. With capitals fixed it has nothing left to do, and it also renamed files the run never made, such as your own `Invoice (1).pdf`.
+- `compound --var` and `styles --var`, which rewrote the names inside variable fonts. Filename_Tools changes filenames only. Use FontNameID for the names inside fonts.
 
 ## [0.8.4] - 2026-11-30
 

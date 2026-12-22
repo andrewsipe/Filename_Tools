@@ -20,11 +20,12 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, List, Sequence, Set, Tuple
+from typing import List, Sequence, Set, Tuple
 
 # ruff: noqa: E402
 
 import FontCore.core_console_styles as cs
+from filenametools.renaming import iter_target_files, taken, unique_destination
 from filenametools.variable_names import is_variable_filename
 import FontCore.core_file_collector as collector
 
@@ -367,24 +368,6 @@ def show_preflight_preview(analysis: dict) -> None:
 # --- Main Processing Logic ----------------------------------------------------------------------
 
 
-def iter_target_files(root: Path, recursive: bool) -> Iterable[Path]:
-    """Iterate over target files, skipping hidden files and directories."""
-
-    def _is_hidden(p: Path) -> bool:
-        try:
-            parts = p.relative_to(root).parts
-        except ValueError:
-            parts = p.parts
-        return any(seg.startswith(".") for seg in parts)
-
-    if root.is_file() and not _is_hidden(root):
-        yield root
-    elif root.is_dir():
-        for p in root.rglob("*") if recursive else root.iterdir():
-            if p.is_file() and not _is_hidden(p):
-                yield p
-
-
 def perform_rename(
     file_path: Path,
     *,
@@ -416,7 +399,7 @@ def perform_rename(
         return False, None
 
     destination = file_path.with_name(decision.new_name)
-    if destination.exists():
+    if taken(destination, file_path):
         if conflict == "skip":
             if verbose:
                 cs.StatusIndicator("warning").add_file(
@@ -424,11 +407,7 @@ def perform_rename(
                 ).with_explanation("exists, skipping").emit()
             return False, None
         if conflict == "unique":
-            stem, suffixes = split_stem_and_suffixes(destination.name)
-            counter = 1
-            while destination.exists():
-                destination = destination.with_name(f"{stem} ({counter}){suffixes}")
-                counter += 1
+            destination = unique_destination(destination)
 
     # Build terms_info once for both modes
     terms_info = (
@@ -489,9 +468,9 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--conflict",
-        choices=("skip", "unique", "overwrite"),
+        choices=("skip", "unique"),
         default="unique",
-        help="when the new name is already taken: skip the file, add a number (unique), or overwrite (default: unique)",
+        help="when the new name is already taken: skip the file or add a number (unique) (default: unique)",
     )
     parser.add_argument(
         "-v", "--verbose", action="store_true", help="also list files that did not change or were skipped"

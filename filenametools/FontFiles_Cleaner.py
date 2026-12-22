@@ -18,6 +18,7 @@ import unicodedata
 from pathlib import Path
 from typing import List, Set, Tuple, Dict, Optional
 
+from filenametools.renaming import taken, unique_destination
 from filenametools.variable_names import is_variable_filename
 
 # Import our dictionaries
@@ -258,8 +259,8 @@ def normalize_delimiters(filename: str) -> Tuple[str, bool]:
     """
     stem, suffixes = _split_stem_and_suffixes(filename)
 
-    if not stem:
-        return filename, False
+    if not stem or "-" not in stem:
+        return filename, False  # no hyphen: the gaps are the only family/style break left, so `check` flags it instead
 
     out = []
     capitalize_next = False
@@ -1163,7 +1164,7 @@ def process_files_pipeline(
 
         # Perform the single, final rename
         try:
-            handle_rename(file_path, final_name, "unique")
+            handle_rename(file_path, final_name)
             indicator.emit()
         except Exception as e:
             total_errors += 1
@@ -1342,36 +1343,11 @@ def preview_changes(
         print()
 
 
-def ensure_unique_destination(path: Path) -> Path:
-    """Generate unique filename by appending (n)."""
-    if not path.exists():
-        return path
-
-    counter = 1
-    stem = path.stem
-    suffixes = "".join(path.suffixes)
-
-    candidate = path
-    while candidate.exists():
-        candidate = path.with_name(f"{stem} ({counter}){suffixes}")
-        counter += 1
-
-    return candidate
-
-
-def handle_rename(
-    file_path: Path, new_name: str, conflict_strategy: str = "unique"
-) -> Path:
-    """Handle file rename with conflict resolution."""
+def handle_rename(file_path: Path, new_name: str) -> Path:
+    """Rename, adding a number when another file has the new name."""
     destination = file_path.with_name(new_name)
-
-    if destination.exists():
-        if conflict_strategy == "skip":
-            raise FileExistsError(f"Target exists: {new_name}")
-        elif conflict_strategy == "unique":
-            destination = ensure_unique_destination(destination)
-        # overwrite: proceed
-
+    if taken(destination, file_path):
+        destination = unique_destination(destination)
     file_path.rename(destination)
     return destination
 
@@ -1432,12 +1408,6 @@ Examples:
     )
     parser.add_argument(
         "--preview", action="store_true", help="show a preview before applying"
-    )
-    parser.add_argument(
-        "--conflict",
-        choices=["skip", "unique", "overwrite"],
-        default="unique",
-        help="when the new name is already taken: skip the file, add a number (unique), or overwrite (default: unique)",
     )
 
     # Operation toggles

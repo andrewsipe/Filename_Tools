@@ -35,7 +35,7 @@
       </li>
       <li><span class="term">Clean up</span>
         <code>cleaner</code> does the usual clean-up in one pass. It picks how much to change, from light to heavy, unless you set <code>--workflow</code>.
-        Each part can be turned off (<code>--no-reorder-widths</code>, <code>--no-insert-regular</code>…). When a new name is already taken, it adds a number unless you set <code>--conflict</code>.
+        Each part can be turned off (<code>--no-reorder-widths</code>, <code>--no-insert-regular</code>…). When a new name is already taken, it adds a number. A name with no hyphen keeps its spaces, so <code>check</code> can flag it.
       </li>
       <li><span class="term">Add Regular</span><code>regular</code> inserts a missing <code>Regular</code>.</li>
       <li><span class="term">Put terms in order</span><code>reorder widths</code>, <code>reorder slopes</code> and <code>reorder optical</code> move those words into place; <code>reorder replace -F WORD</code> moves words you name to just after the hyphen. The older names (<code>reorder-widths</code>…) still work.</li>

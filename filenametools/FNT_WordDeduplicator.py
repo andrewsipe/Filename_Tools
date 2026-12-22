@@ -13,9 +13,8 @@ Rules:
 - Only alphabetic segments are considered "words"; other parts are preserved.
 
 Safety & CLI:
-- Conflicts handled via --conflict (skip|unique|overwrite), default unique.
+- Conflicts handled via --conflict (skip|unique), default unique.
 - Dry-run supported.
-- Optional cleanup pass removes " (n)" suffixes when the clean name exists.
 """
 
 from __future__ import annotations
@@ -30,6 +29,7 @@ from typing import Iterable, List, Tuple
 # ruff: noqa: E402
 
 import FontCore.core_console_styles as cs
+from filenametools.renaming import iter_target_files, taken, unique_destination
 from filenametools.variable_names import is_variable_filename
 
 
@@ -43,41 +43,6 @@ def split_stem_and_suffixes(filename: str) -> Tuple[str, str]:
         return filename, ""
     stem = path.name[: -len(suffixes)]
     return stem, suffixes
-
-
-def ensure_unique_destination(path: Path) -> Path:
-    if not path.exists():
-        return path
-    counter = 1
-    stem, suffixes = split_stem_and_suffixes(path.name)
-    candidate = path
-    while candidate.exists():
-        candidate = path.with_name(f"{stem} ({counter}){suffixes}")
-        counter += 1
-    return candidate
-
-
-def iter_target_files(root: Path, recursive: bool) -> Iterable[Path]:
-    def _is_hidden(p: Path) -> bool:
-        try:
-            parts = p.relative_to(root).parts
-        except Exception:
-            parts = p.parts
-        return any(seg.startswith(".") for seg in parts)
-
-    if root.is_file():
-        if not _is_hidden(root):
-            yield root
-        return
-    if root.is_dir():
-        if recursive:
-            for p in root.rglob("*"):
-                if p.is_file() and not _is_hidden(p):
-                    yield p
-        else:
-            for p in root.iterdir():
-                if p.is_file() and not _is_hidden(p):
-                    yield p
 
 
 def tokenize_segments(basename: str) -> List[str]:
@@ -178,39 +143,6 @@ def build_new_filename(original_name: str) -> Tuple[str, bool]:
     )
 
 
-_DUP_SUFFIX_RE = __import__("re").compile(r"^(.+?) \((\d+)\)(\..+)?$")
-
-
-def cleanup_numbered_duplicates(
-    root: Path, recursive: bool, *, dry_run: bool, verbose: bool
-) -> None:
-    for file_path in iter_target_files(root, recursive):
-        m = _DUP_SUFFIX_RE.match(file_path.name)
-        if not m:
-            continue
-        base = m.group(1)
-        ext = m.group(3) or ""
-        clean_name = f"{base}{ext}"
-        clean_path = file_path.with_name(clean_name)
-        if not clean_path.exists():
-            if dry_run:
-                cs.StatusIndicator("info", dry_run=True).add_message(
-                    f"cleanup in {cs.fmt_file(str(file_path.parent))}"
-                ).add_values(old_value=file_path.name, new_value=clean_name).emit()
-            else:
-                try:
-                    file_path.rename(clean_path)
-                    cs.StatusIndicator("updated").add_message(
-                        f"cleanup in {cs.fmt_file(str(file_path.parent))}"
-                    ).add_values(old_value=file_path.name, new_value=clean_name).emit()
-                except Exception as exc:  # noqa: BLE001
-                    cs.StatusIndicator("error").add_file(
-                        str(file_path)
-                    ).with_explanation(f"cleanup failed: {exc}").emit()
-        elif verbose:
-            cs.StatusIndicator("unchanged").add_file(file_path.name).with_explanation(
-                "cleanup skip (exists)"
-            ).emit()
 
 
 def perform_rename(
@@ -231,7 +163,7 @@ def perform_rename(
         return False, None
 
     destination = file_path.with_name(new_name)
-    if destination.exists():
+    if taken(destination, file_path):
         if conflict == "skip":
             if verbose:
                 cs.StatusIndicator("warning").add_file(new_name).with_explanation(
@@ -239,8 +171,7 @@ def perform_rename(
                 ).emit()
             return False, None
         if conflict == "unique":
-            destination = ensure_unique_destination(destination)
-        # overwrite: proceed
+            destination = unique_destination(destination)
 
     # Use same StatusIndicator for both dry-run and normal mode
     # DRY prefix will be added automatically when dry_run=True
@@ -283,27 +214,15 @@ def parse_args(argv: Iterable[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--conflict",
-        choices=("skip", "unique", "overwrite"),
+        choices=("skip", "unique"),
         default="unique",
-        help="when the new name is already taken: skip the file, add a number (unique), or overwrite (default: unique)",
+        help="when the new name is already taken: skip the file or add a number (unique) (default: unique)",
     )
     parser.add_argument(
         "-v",
         "--verbose",
         action="store_true",
         help="also list files that did not change, with more detail",
-    )
-    parser.add_argument(
-        "--cleanup",
-        action="store_true",
-        default=True,
-        help="remove copy numbers like ' (2)' when the clean name is free (default: on)",
-    )
-    parser.add_argument(
-        "--no-cleanup",
-        action="store_false",
-        dest="cleanup",
-        help="don't remove copy numbers like ' (2)'",
     )
     return parser.parse_args(argv)
 
@@ -336,13 +255,6 @@ def main(argv: Iterable[str]) -> int:
                 errors += 1
                 cs.StatusIndicator("error").with_explanation(error_message).emit()
 
-    if args.cleanup:
-        for raw_path in args.paths:
-            path = Path(raw_path)
-            if path.exists():
-                cleanup_numbered_duplicates(
-                    path, args.recursive, dry_run=args.dry_run, verbose=args.verbose
-                )
 
     cs.fmt_processing_summary(
         dry_run=args.dry_run,

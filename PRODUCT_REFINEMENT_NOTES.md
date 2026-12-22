@@ -27,7 +27,7 @@ No other base/`*Enhanced*` pairs exist in this package. Other scripts are single
 | `FNT_ReorderWidths.py` / `FNT_ReorderSlopes.py` / `FNT_ReorderOpticalSizes.py` | Term reorder |
 | `FNT_ReorderFind-n-Replace.py` | Reorder via find/replace patterns |
 | `FNT_PatternAnalyzer.py` | Sequence/pattern stats on a filename list |
-| `FNT_CorpusPatternAnalyzer.py` | N-gram / corpus report (`corpus_analysis_report.md`) |
+| `FNT_CorpusPatternAnalyzer.py` | N-gram / corpus report, printed on screen |
 
 `FontFiles_Cleaner.py` does **not** subprocess the other `FNT_*` scripts (standalone tools, not a plugin host).
 

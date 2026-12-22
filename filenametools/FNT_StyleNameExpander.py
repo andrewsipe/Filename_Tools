@@ -31,20 +31,13 @@ import sys
 from dataclasses import dataclass
 import re
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 # ruff: noqa: E402
 
-# Optional: fontTools for --var mode (name table normalization on variable fonts)
-try:  # noqa: SIM105
-    from fontTools.ttLib import TTFont  # type: ignore
-
-    _FONTTOOLS_AVAILABLE = True
-except Exception:  # pragma: no cover - env dependent
-    TTFont = None  # type: ignore
-    _FONTTOOLS_AVAILABLE = False
 
 import FontCore.core_console_styles as cs
+from filenametools.renaming import iter_target_files, taken, unique_destination
 from filenametools.variable_names import is_variable_filename
 import FontCore.core_font_style_dictionaries as _core
 
@@ -209,18 +202,6 @@ def split_stem_and_suffixes(filename: str) -> Tuple[str, str]:
         return filename, ""
     stem = path.name[: -len(suffixes)]
     return stem, suffixes
-
-
-def ensure_unique_destination(path: Path) -> Path:
-    if not path.exists():
-        return path
-    counter = 1
-    stem, suffixes = split_stem_and_suffixes(path.name)
-    candidate = path
-    while candidate.exists():
-        candidate = path.with_name(f"{stem} ({counter}){suffixes}")
-        counter += 1
-    return candidate
 
 
 def tokenize_style_segments(basename: str) -> List[str]:
@@ -646,165 +627,8 @@ def present_decision_interactive(decision: RenameDecision) -> Optional[str]:
             return None
 
 
-def iter_target_files(root: Path, recursive: bool) -> Iterable[Path]:
-    def _is_hidden(p: Path) -> bool:
-        try:
-            parts = p.relative_to(root).parts
-        except Exception:
-            parts = p.parts
-        return any(seg.startswith(".") for seg in parts)
-
-    if root.is_file():
-        if not _is_hidden(root):
-            yield root
-        return
-    if root.is_dir():
-        if recursive:
-            for p in root.rglob("*"):
-                if p.is_file() and not _is_hidden(p):
-                    yield p
-        else:
-            for p in root.iterdir():
-                if p.is_file() and not _is_hidden(p):
-                    yield p
 
 
-def _is_supported_font_file(path: Path) -> bool:
-    try:
-        return path.suffix.lower() in {".ttf", ".otf"}
-    except Exception:
-        return False
-
-
-def _normalize_name_table_compounds(font: "TTFont") -> int:
-    """Apply COMPOUND_NORMALIZATIONS to all name strings; return number of records updated."""
-    if "name" not in font:
-        return 0
-    name_table = font["name"]
-    changed = 0
-    for rec in list(name_table.names):
-        try:
-            try:
-                old_text = rec.toUnicode()
-            except Exception:
-                old_text = str(getattr(rec, "string", ""))
-            new_text, _changes = apply_compound_normalizations(old_text)
-            if new_text != old_text:
-                name_table.setName(
-                    new_text, rec.nameID, rec.platformID, rec.platEncID, rec.langID
-                )
-                changed += 1
-        except Exception:
-            continue
-    return changed
-
-
-def perform_var_name_normalization(
-    file_path: Path,
-    *,
-    dry_run: bool,
-    verbose: bool,
-) -> Tuple[bool, Optional[str]]:
-    if not _FONTTOOLS_AVAILABLE:
-        return False, "fontTools not available"
-    try:
-        font = TTFont(str(file_path), recalcTimestamp=False)  # type: ignore
-    except Exception as exc:  # noqa: BLE001
-        return False, f"open failed: {exc}"
-
-    try:
-        if "fvar" not in font:
-            if verbose:
-                cs.StatusIndicator("unchanged").add_file(
-                    str(file_path)
-                ).with_explanation("skip non-variable").emit()
-            try:
-                font.close()
-            except Exception:
-                pass
-            return False, None
-
-        updated = _normalize_name_table_compounds(font)
-        if updated == 0:
-            if verbose:
-                cs.StatusIndicator("unchanged").add_file(str(file_path)).emit()
-            try:
-                font.close()
-            except Exception:
-                pass
-            return False, None
-
-        if dry_run:
-            # Use same StatusIndicator for both dry-run and normal mode
-            # DRY prefix will be added automatically when dry_run=True
-            cs.StatusIndicator("updated", dry_run=dry_run).add_file(
-                str(file_path)
-            ).add_message("name table").add_field("updated_records", updated).emit()
-            try:
-                font.close()
-            except Exception:
-                pass
-            return True, None
-
-        # Save in place
-        try:
-            font.save(str(file_path))
-        finally:
-            try:
-                font.close()
-            except Exception:
-                pass
-
-        cs.StatusIndicator("updated", dry_run=dry_run).add_file(
-            str(file_path)
-        ).add_message("name table").add_field("updated_records", updated).emit()
-        return True, None
-    except Exception as exc:  # noqa: BLE001
-        try:
-            font.close()
-        except Exception:
-            pass
-        return False, f"normalize failed: {exc}"
-
-
-_DUP_SUFFIX_RE = __import__("re").compile(r"^(.+?) \((\d+)\)(\..+)?$")
-
-
-def cleanup_numbered_duplicates(
-    root: Path, recursive: bool, *, dry_run: bool, verbose: bool
-) -> None:
-    """Remove ' (n)' suffixes when the clean name is available.
-
-    Mirrors Files_CapitalizeAfterHyphen's behavior for consistency.
-    """
-    for file_path in iter_target_files(root, recursive):
-        m = _DUP_SUFFIX_RE.match(file_path.name)
-        if not m:
-            continue
-        base = m.group(1)
-        ext = m.group(3) or ""
-        clean_name = f"{base}{ext}"
-        clean_path = file_path.with_name(clean_name)
-        if not clean_path.exists():
-            # Use same StatusIndicator for both dry-run and normal mode
-            # DRY prefix will be added automatically when dry_run=True
-            cs.StatusIndicator("updated", dry_run=dry_run).add_message(
-                f"cleanup in {cs.fmt_file(str(file_path.parent))}"
-            ).add_values(old_value=file_path.name, new_value=clean_name).emit()
-
-            if dry_run:
-                continue
-
-            try:
-                file_path.rename(clean_path)
-            except Exception as exc:  # noqa: BLE001
-                cs.StatusIndicator("error", dry_run=dry_run).add_file(
-                    str(file_path)
-                ).with_explanation(f"cleanup failed: {exc}").emit()
-        elif verbose:
-            cs.StatusIndicator("unchanged").add_file(file_path.name).with_explanation(
-                "cleanup skip (exists)"
-            ).emit()
 
 
 def perform_rename(
@@ -838,7 +662,7 @@ def perform_rename(
         target_name = choice
 
     destination = file_path.with_name(target_name)
-    if destination.exists():
+    if taken(destination, file_path):
         if conflict == "skip":
             if verbose:
                 cs.StatusIndicator("warning").add_file(target_name).with_explanation(
@@ -846,8 +670,7 @@ def perform_rename(
                 ).emit()
             return False, None
         if conflict == "unique":
-            destination = ensure_unique_destination(destination)
-        # overwrite: proceed
+            destination = unique_destination(destination)
 
     # Use same StatusIndicator for both dry-run and normal mode
     # DRY prefix will be added automatically when dry_run=True
@@ -893,9 +716,9 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--conflict",
-        choices=("skip", "unique", "overwrite"),
+        choices=("skip", "unique"),
         default="unique",
-        help="when the new name is already taken: skip the file, add a number (unique), or overwrite (default: unique)",
+        help="when the new name is already taken: skip the file or add a number (unique) (default: unique)",
     )
     parser.add_argument(
         "-v",
@@ -908,24 +731,6 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         "--interactive",
         action="store_true",
         help="Prompt when multiple changes are possible (decision menu)",
-    )
-    parser.add_argument(
-        "--var",
-        dest="var_mode",
-        action="store_true",
-        help="Apply compound normalizations to the name table of variable .ttf/.otf (no file renaming)",
-    )
-    parser.add_argument(
-        "--cleanup",
-        action="store_true",
-        default=True,
-        help="remove copy numbers like ' (2)' when the clean name is free (default: on)",
-    )
-    parser.add_argument(
-        "--no-cleanup",
-        action="store_false",
-        dest="cleanup",
-        help="don't remove copy numbers like ' (2)'",
     )
     # Future extension points (explicitly allowed by user): rules additions
     parser.add_argument(
@@ -1066,26 +871,6 @@ def main(argv: Sequence[str]) -> int:
             continue
 
         for file_path in iter_target_files(path, args.recursive):
-            # --var mode: operate on name table of variable fonts only
-            if args.var_mode:
-                if not _is_supported_font_file(file_path):
-                    continue
-                total_files += 1
-                did_change, error_message = perform_var_name_normalization(
-                    file_path,
-                    dry_run=args.dry_run,
-                    verbose=args.verbose,
-                )
-                if did_change:
-                    changed += 1
-                if error_message is not None:
-                    errors += 1
-                    cs.StatusIndicator("error").add_file(
-                        str(file_path)
-                    ).with_explanation(error_message).emit()
-                continue
-
-            # Default: filename renamer
             total_files += 1
             did_change, error_message = perform_rename(
                 file_path,
@@ -1099,15 +884,6 @@ def main(argv: Sequence[str]) -> int:
             if error_message is not None:
                 errors += 1
                 cs.StatusIndicator("error").with_explanation(error_message).emit()
-
-    # Cleanup pass applies only to filename renamer mode
-    if not args.var_mode and args.cleanup:
-        for raw_path in args.paths:
-            path = Path(raw_path)
-            if path.exists():
-                cleanup_numbered_duplicates(
-                    path, args.recursive, dry_run=args.dry_run, verbose=args.verbose
-                )
 
     # Summary line
     cs.fmt_processing_summary(

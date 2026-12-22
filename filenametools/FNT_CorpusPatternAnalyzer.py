@@ -661,25 +661,10 @@ def main():
     # Generate report
     report = generate_markdown_report(results)
 
-    # Determine output directory
-    output_dir = None
-    for arg in args:
-        path_obj = Path(arg).expanduser()
-        if path_obj.is_dir():
-            output_dir = path_obj
-            break
-
-    if output_dir is None:
-        output_dir = Path(font_files[0]).parent if font_files else Path.cwd()
-
-    # Write output
-    output_file = output_dir / "corpus_analysis_report_simple.md"
-    with open(output_file, "w", encoding="utf-8") as f:
-        f.write(report)
+    print(report)  # on screen, so the font folder gets no extra file
 
     # Print summary
     print("✓ Analysis complete!")
-    print(f"  Report: {output_file}")
     print(f"  Files analyzed: {results['total_files']}")
     print(f"  Terms discovered: {len(results['discovered_terms'])}")
 

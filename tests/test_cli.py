@@ -80,7 +80,7 @@ def test_corpus_with_no_discoverable_terms_does_not_crash(tmp_path):
     result = _cli("corpus", str(tmp_path))
     assert result.returncode == 0, result.stderr[-400:]
     assert "ZeroDivisionError" not in result.stderr
-    assert (tmp_path / "corpus_analysis_report_simple.md").exists()
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["Kappa.ttf", "Lambda.otf"]  # report on screen, no file
 
 
 # ---- grouped help ---------------------------------------------------------------------------------------

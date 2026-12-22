@@ -7,8 +7,7 @@ variable font name tables.
 Focus: Compound normalization only.
 
 CLI:
-- paths... [-r] [-n] [--conflict skip|unique|overwrite] [-v] [--cleanup|--no-cleanup]
-- Optional: --var to normalize name table compounds in variable .ttf/.otf (no renames)
+- paths... [-r] [-n] [--conflict skip|unique] [-v]
 - Optional dictionary tuning: --rules-file, --add-compound FROM=TO
 """
 
@@ -18,23 +17,15 @@ import argparse
 import sys
 import re
 from pathlib import Path
-from typing import Dict, Iterable, List, Sequence, Tuple, Optional
+from typing import Dict, List, Sequence, Tuple
 
 # ruff: noqa: E402
 
 import FontCore.core_console_styles as cs
+from filenametools.renaming import iter_target_files, taken, unique_destination
 from filenametools.variable_names import is_variable_filename
 from FontCore.core_font_style_dictionaries import join_style_compounds
 
-
-# Optional: fontTools for --var mode
-try:  # noqa: SIM105
-    from fontTools.ttLib import TTFont  # type: ignore
-
-    _FONTTOOLS_AVAILABLE = True
-except Exception:  # pragma: no cover - env dependent
-    TTFont = None  # type: ignore
-    _FONTTOOLS_AVAILABLE = False
 
 # Modifiers that trigger the normalization pattern
 MODIFIERS = ["Semi", "Demi", "Extra", "Ultra", "Super", "X"]
@@ -234,41 +225,6 @@ def split_stem_and_suffixes(filename: str) -> Tuple[str, str]:
     return stem, suffixes
 
 
-def ensure_unique_destination(path: Path) -> Path:
-    if not path.exists():
-        return path
-    counter = 1
-    stem, suffixes = split_stem_and_suffixes(path.name)
-    candidate = path
-    while candidate.exists():
-        candidate = path.with_name(f"{stem} ({counter}){suffixes}")
-        counter += 1
-    return candidate
-
-
-def iter_target_files(root: Path, recursive: bool) -> Iterable[Path]:
-    def _is_hidden(p: Path) -> bool:
-        try:
-            parts = p.relative_to(root).parts
-        except Exception:
-            parts = p.parts
-        return any(seg.startswith(".") for seg in parts)
-
-    if root.is_file():
-        if not _is_hidden(root):
-            yield root
-        return
-    if root.is_dir():
-        if recursive:
-            for p in root.rglob("*"):
-                if p.is_file() and not _is_hidden(p):
-                    yield p
-        else:
-            for p in root.iterdir():
-                if p.is_file() and not _is_hidden(p):
-                    yield p
-
-
 _WIDTH_WORDS = "Condensed|Compressed|Compact|Narrow|Tight|Extended|Expanded|Wide"
 _X_RUN_RE = re.compile(rf"(?<![A-Za-z])(X[xX]{{0,6}})(?=(?:{_WIDTH_WORDS}))")
 
@@ -296,136 +252,8 @@ def build_new_filename(original_name: str) -> Tuple[str, List[Tuple[str, str]]]:
     return f"{new_stem}{suffixes}", changes
 
 
-def _is_supported_font_file(path: Path) -> bool:
-    try:
-        return path.suffix.lower() in {".ttf", ".otf"}
-    except Exception:
-        return False
 
 
-def _normalize_name_table_compounds(font: "TTFont") -> int:
-    if "name" not in font:
-        return 0
-    name_table = font["name"]
-    changed = 0
-    for rec in list(name_table.names):
-        try:
-            try:
-                old_text = rec.toUnicode()
-            except Exception:
-                old_text = str(getattr(rec, "string", ""))
-            new_text, _changes = apply_compound_normalizations(old_text)
-            if new_text != old_text:
-                name_table.setName(
-                    new_text, rec.nameID, rec.platformID, rec.platEncID, rec.langID
-                )
-                changed += 1
-        except Exception:
-            continue
-    return changed
-
-
-def perform_var_name_normalization(
-    file_path: Path,
-    *,
-    dry_run: bool,
-    verbose: bool,
-) -> Tuple[bool, Optional[str]]:
-    if not _FONTTOOLS_AVAILABLE:
-        return False, "fontTools not available"
-    try:
-        font = TTFont(str(file_path), recalcTimestamp=False)  # type: ignore
-    except Exception as exc:  # noqa: BLE001
-        return False, f"open failed: {exc}"
-
-    try:
-        if "fvar" not in font:
-            if verbose:
-                cs.StatusIndicator("unchanged").add_file(
-                    str(file_path)
-                ).with_explanation("skip non-variable").emit()
-            try:
-                font.close()
-            except Exception:
-                pass
-            return False, None
-
-        updated = _normalize_name_table_compounds(font)
-        if updated == 0:
-            if verbose:
-                cs.StatusIndicator("unchanged").add_file(str(file_path)).emit()
-            try:
-                font.close()
-            except Exception:
-                pass
-            return False, None
-
-        if dry_run:
-            # Use same StatusIndicator for both dry-run and normal mode
-            # DRY prefix will be added automatically when dry_run=True
-            cs.StatusIndicator("updated", dry_run=dry_run).add_file(
-                str(file_path)
-            ).add_message("name table").add_field("updated_records", updated).emit()
-            try:
-                font.close()
-            except Exception:
-                pass
-            return True, None
-
-        try:
-            font.save(str(file_path))
-        finally:
-            try:
-                font.close()
-            except Exception:
-                pass
-
-        cs.StatusIndicator("updated", dry_run=dry_run).add_file(
-            str(file_path)
-        ).add_message("name table").add_field("updated_records", updated).emit()
-        return True, None
-    except Exception as exc:  # noqa: BLE001
-        try:
-            font.close()
-        except Exception:
-            pass
-        return False, f"normalize failed: {exc}"
-
-
-_DUP_SUFFIX_RE = __import__("re").compile(r"^(.+?) \((\d+)\)(\..+)?$")
-
-
-def cleanup_numbered_duplicates(
-    root: Path, recursive: bool, *, dry_run: bool, verbose: bool
-) -> None:
-    for file_path in iter_target_files(root, recursive):
-        m = _DUP_SUFFIX_RE.match(file_path.name)
-        if not m:
-            continue
-        base = m.group(1)
-        ext = m.group(3) or ""
-        clean_name = f"{base}{ext}"
-        clean_path = file_path.with_name(clean_name)
-        if not clean_path.exists():
-            # Use same StatusIndicator for both dry-run and normal mode
-            # DRY prefix will be added automatically when dry_run=True
-            cs.StatusIndicator("updated", dry_run=dry_run).add_message(
-                f"cleanup in {cs.fmt_file(str(file_path.parent))}"
-            ).add_values(old_value=file_path.name, new_value=clean_name).emit()
-
-            if dry_run:
-                continue
-
-            try:
-                file_path.rename(clean_path)
-            except Exception as exc:  # noqa: BLE001
-                cs.StatusIndicator("error", dry_run=dry_run).add_file(
-                    str(file_path)
-                ).with_explanation(f"cleanup failed: {exc}").emit()
-        elif verbose:
-            cs.StatusIndicator("unchanged").add_file(file_path.name).with_explanation(
-                "cleanup skip (exists)"
-            ).emit()
 
 
 def perform_rename(
@@ -445,7 +273,7 @@ def perform_rename(
         return False, None
 
     destination = file_path.with_name(new_value)
-    if destination.exists():
+    if taken(destination, file_path):
         if conflict == "skip":
             if verbose:
                 cs.StatusIndicator("warning").add_file(new_value).with_explanation(
@@ -453,8 +281,7 @@ def perform_rename(
                 ).emit()
             return False, None
         if conflict == "unique":
-            destination = ensure_unique_destination(destination)
-        # overwrite: proceed
+            destination = unique_destination(destination)
 
     # Use same StatusIndicator for both dry-run and normal mode
     # DRY prefix will be added automatically when dry_run=True
@@ -498,33 +325,15 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--conflict",
-        choices=("skip", "unique", "overwrite"),
+        choices=("skip", "unique"),
         default="unique",
-        help="when the new name is already taken: skip the file, add a number (unique), or overwrite (default: unique)",
+        help="when the new name is already taken: skip the file or add a number (unique) (default: unique)",
     )
     parser.add_argument(
         "-v",
         "--verbose",
         action="store_true",
         help="also list files that did not change, with more detail",
-    )
-    parser.add_argument(
-        "--var",
-        dest="var_mode",
-        action="store_true",
-        help="Apply compound normalizations to the name table of variable .ttf/.otf (no file renaming)",
-    )
-    parser.add_argument(
-        "--cleanup",
-        action="store_true",
-        default=True,
-        help="remove copy numbers like ' (2)' when the clean name is free (default: on)",
-    )
-    parser.add_argument(
-        "--no-cleanup",
-        action="store_false",
-        dest="cleanup",
-        help="don't remove copy numbers like ' (2)'",
     )
     parser.add_argument(
         "--rules-file",
@@ -583,59 +392,27 @@ def main(argv: Sequence[str]) -> int:
     changed = 0
     errors = 0
 
-    if args.var_mode:
-        for raw_path in args.paths:
-            path = Path(raw_path)
-            if not path.exists():
-                cs.StatusIndicator("warning").add_file(raw_path).with_explanation(
-                    "path not found"
-                ).emit()
-                continue
-            for file_path in iter_target_files(path, args.recursive):
-                if not _is_supported_font_file(file_path):
-                    continue
-                total_files += 1
-                did_change, error_message = perform_var_name_normalization(
-                    file_path,
-                    dry_run=args.dry_run,
-                    verbose=args.verbose,
-                )
-                if did_change:
-                    changed += 1
-                if error_message is not None:
-                    errors += 1
-                    cs.StatusIndicator("error").add_file(
-                        str(file_path)
-                    ).with_explanation(error_message).emit()
-    else:
-        for raw_path in args.paths:
-            path = Path(raw_path)
-            if not path.exists():
-                cs.StatusIndicator("warning").add_file(raw_path).with_explanation(
-                    "path not found"
-                ).emit()
-                continue
-            for file_path in iter_target_files(path, args.recursive):
-                total_files += 1
-                did_change, error_message = perform_rename(
-                    file_path,
-                    dry_run=args.dry_run,
-                    conflict=args.conflict,
-                    verbose=args.verbose,
-                )
-                if did_change:
-                    changed += 1
-                if error_message is not None:
-                    errors += 1
-                    cs.StatusIndicator("error").with_explanation(error_message).emit()
+    for raw_path in args.paths:
+        path = Path(raw_path)
+        if not path.exists():
+            cs.StatusIndicator("warning").add_file(raw_path).with_explanation(
+                "path not found"
+            ).emit()
+            continue
+        for file_path in iter_target_files(path, args.recursive):
+            total_files += 1
+            did_change, error_message = perform_rename(
+                file_path,
+                dry_run=args.dry_run,
+                conflict=args.conflict,
+                verbose=args.verbose,
+            )
+            if did_change:
+                changed += 1
+            if error_message is not None:
+                errors += 1
+                cs.StatusIndicator("error").with_explanation(error_message).emit()
 
-        if args.cleanup:
-            for raw_path in args.paths:
-                path = Path(raw_path)
-                if path.exists():
-                    cleanup_numbered_duplicates(
-                        path, args.recursive, dry_run=args.dry_run, verbose=args.verbose
-                    )
 
     cs.fmt_processing_summary(
         dry_run=args.dry_run,

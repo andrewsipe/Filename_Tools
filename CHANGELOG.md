@@ -5,7 +5,7 @@
 ### Fixed
 - Every command now renames font files only. Eight commands used to rename any file in the folder, so a photo or a PDF next to your fonts could get a new name.
 - A change of capitals alone (`Probe-bold` to `Probe-Bold`) no longer goes through a copy number. On a Mac the new name looked taken, so the file became `Probe-Bold (1).otf` until a clean-up pass fixed it.
-- `cleaner` leaves a name with no hyphen as it is. It used to remove the spaces, so `Probe Semi Bold Italic.otf` became `ProbeSemiBoldItalic.otf` and the break between family and style was lost. `check` flags these names instead.
+- `cleaner` and `capitalize-after-hyphen` leave a name with no hyphen as it is. It used to remove the spaces, so `Probe Semi Bold Italic.otf` became `ProbeSemiBoldItalic.otf` and the break between family and style was lost. `check` flags these names instead.
 - `corpus` prints its report on screen. It used to write a file into your font folder, though it says it changes nothing.
 - WOFF2 fonts open on a normal install: the fonttools dependency now includes its WOFF support (brotli). Before, a WOFF2 font failed with a message asking you to install brotli.
 

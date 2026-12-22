@@ -212,6 +212,8 @@ def build_new_filename(
     the full extension (including multi-part extensions like .tar.gz).
     """
     original_path = Path(original_name)
+    if "-" not in original_path.stem:
+        return original_name  # no hyphen: the spaces are the only family/style break left, so `check` flags it instead
     if include_extension:
         transformed = original_path.name
         if title_case:

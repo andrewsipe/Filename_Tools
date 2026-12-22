@@ -45,10 +45,11 @@ def test_a_taken_name_gets_a_number_and_overwrite_is_gone(tmp_path):
     assert (tmp_path / "Probe-Regular.otf").read_bytes() == b"B"
 
 
-def test_cleaner_keeps_the_gaps_when_there_is_no_hyphen(tmp_path):
+@pytest.mark.parametrize("target", ["cleaner", "capitalize-after-hyphen"])
+def test_the_gaps_stay_when_there_is_no_hyphen(tmp_path, target):
     (tmp_path / "Probe Semi Bold Italic.otf").write_bytes(b"")
     (tmp_path / "Probe_bold-italic.otf").write_bytes(b"")
-    _run("cleaner", str(tmp_path))
+    _run(target, str(tmp_path))
     names = sorted(p.name for p in tmp_path.iterdir())
     assert "Probe Semi Bold Italic.otf" in names, names
     assert "ProbeBold-Italic.otf" in names, names

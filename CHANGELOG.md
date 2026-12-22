@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.9.0] - 2026-12-22
 
 ### Changed
 - `capitalize-after-hyphen` is now `capitalize`. The old name still works. `-F WORD` now sets the word apart: it capitalizes the word itself as well as the letter after it, so `-F Condensed` turns `boldcondensed` into `BoldCondensed`. Before, only the letter after it changed.

@@ -73,16 +73,6 @@ def test_dry_run_changes_nothing(tmp_path):
     assert [p.name for p in tmp_path.iterdir()] == ["Probe-LightWide.otf"]
 
 
-def test_corpus_with_no_discoverable_terms_does_not_crash(tmp_path):
-    """Single-word filenames yield no terms; the summary used to divide by zero."""
-    (tmp_path / "Kappa.ttf").write_bytes(b"")
-    (tmp_path / "Lambda.otf").write_bytes(b"")
-    result = _cli("corpus", str(tmp_path))
-    assert result.returncode == 0, result.stderr[-400:]
-    assert "ZeroDivisionError" not in result.stderr
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["Kappa.ttf", "Lambda.otf"]  # report on screen, no file
-
-
 # ---- grouped help ---------------------------------------------------------------------------------------
 
 def test_every_target_is_in_exactly_one_group():
@@ -108,21 +98,14 @@ def test_the_look_first_group_comes_before_anything_that_renames():
 
     titles = [t for t, _ in GROUPS]
     assert titles[0].lower().startswith("look")
-    assert set(GROUPS[0][1]) == {"check", "patterns", "corpus"}
+    assert set(GROUPS[0][1]) == {"check"}
 
 
-def test_the_help_says_which_targets_change_nothing_and_suggests_an_order():
+def test_the_help_says_which_target_changes_nothing_and_suggests_an_order():
     out = _cli("-h").stdout
-    assert "change nothing" in out and "Suggested order" in out
+    assert "changes nothing" in out and "Suggested order" in out
 
 
 def test_every_target_has_help():
     for target in TARGETS:
         assert _cli(target, "-h").returncode == 0, target
-
-
-@pytest.mark.parametrize("target", ["patterns", "corpus"])
-def test_help_for_the_targets_that_read_their_own_arguments(target):
-    result = _cli(target, "-h")
-    assert result.returncode == 0 and f"usage: filenametools {target}" in result.stdout
-    assert "No such file" not in result.stdout + result.stderr

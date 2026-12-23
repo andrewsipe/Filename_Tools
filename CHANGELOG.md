@@ -18,6 +18,7 @@
 
 ### Removed
 - `compound`, `abbreviations`, `styles` and `hyphenation`. `normalize` does the useful part of `compound`, and `reorder` moves a width out of the family name. `cleaner` still expands abbreviations in its heavier workflows.
+- `patterns` and `corpus`. They reported which words the filenames use and in what order. `check` lists the names that need a look.
 - The options `-e` and `-w` of `capitalize`. Use `-F` with the width instead of `-w`.
 
 ## [0.10.0] - 2026-12-23

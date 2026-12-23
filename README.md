@@ -26,7 +26,7 @@ To update later, run `uv tool upgrade filenametools`.
 
 ## Try it safely
 
-Every command except `check`, `patterns` and `corpus` renames files, with no backup. Work on a copy and preview with `-n`:
+Every command except `check` and `groups` renames files, with no backup. Work on a copy and preview with `-n`:
 
 ```bash
 filenametools check -r fonts/           # what needs a look; renames nothing
@@ -58,8 +58,6 @@ The [run order](https://andrewsipe.github.io/FontCore/run-order.html) page expla
 | Command | What it does |
 |---|---|
 | `check` | Lists filenames that need a look: no hyphen, extra hyphens, stray spaces, cut-short words like `Cond`, a filename that disagrees with the font's names |
-| `patterns` | Finds the naming patterns in a text file of filenames |
-| `corpus` | Reports which words and word pairs the filenames use |
 | `cleaner` | The usual clean-up in one pass |
 | `normalize` | Fixes the spelling and capitals of words: `Semi Bold` → `Semibold`, `bold` → `Bold`. `-F Condensed` also sets a word apart: `boldcondensed` → `BoldCondensed` |
 | `numbers` | Number words to digits (`One` → `1`; needs `word2number`) |

@@ -15,7 +15,7 @@ from filenametools import __version__
 
 # target -> (module, one-line description)
 TARGETS: Dict[str, Tuple[str, str]] = {
-    "check": ("FNT_Check", "list filenames that need a look (changes nothing)"),
+    "check": ("FNT_Check", "list filenames that need a look"),
     "cleaner": ("FontFiles_Cleaner", "the usual clean-up in one pass (light to heavy workflows)"),
     "normalize": ("FNT_Normalizer", "fix the spelling and capitals of words (Semi Bold -> Semibold)"),
     "numbers": ("FNT_NumberWordConverter", "number words to digits (One -> 1)"),
@@ -23,14 +23,12 @@ TARGETS: Dict[str, Tuple[str, str]] = {
     "regular": ("FNT_RegularInserterEnhanced", "insert a missing Regular"),
     "reorder": ("reorder", "put words in order, or move them (--before, --after)"),
     "groups": ("word_groups", "see or change the word lists that reorder uses"),
-    "patterns": ("FNT_PatternAnalyzer", "find the naming patterns in a list of filenames"),
-    "corpus": ("FNT_CorpusPatternAnalyzer", "report which words and word pairs the filenames use"),
 }
 
 
 # The help screen groups the targets by job, in the order a run usually goes. Every target is in exactly one group.
 GROUPS: List[Tuple[str, List[str]]] = [
-    ("Look first (these change nothing)", ["check", "patterns", "corpus"]),
+    ("Look first (changes nothing)", ["check"]),
     ("Do the usual clean-up in one go", ["cleaner"]),
     (
         "Fix the words",
@@ -49,20 +47,6 @@ RENAMED = {
     "reorder-optical": ["reorder", "optical"],
 }
 
-# Two targets read their arguments by hand and have no -h of their own; the dispatcher answers for them.
-OWN_HELP: Dict[str, str] = {
-    "patterns": (
-        "usage: filenametools patterns [LISTFILE]\n\n"
-        "Analyze the naming patterns in a text file that lists one font filename per line. "
-        "Asks for the path if you give none. Changes nothing."
-    ),
-    "corpus": (
-        "usage: filenametools corpus PATH [PATH ...] [-r]\n\n"
-        "Report the word sequences (n-grams) in the filenames of the fonts found in PATH. "
-        "-r includes subfolders. Changes nothing."
-    ),
-}
-
 
 def _usage() -> str:
     width = max(len(name) for name in TARGETS)
@@ -77,7 +61,7 @@ def _usage() -> str:
         "Run `filenametools <target> -h` for that target's options.",
         "",
         "Suggested order: check, then normalize (or cleaner), then regular, then reorder.",
-        "Everything outside the first group renames files on disk:",
+        "Every command except check and groups renames files on disk:",
         "preview each one with -n first.",
         "Example: filenametools reorder fonts/ -r -n",
     ]
@@ -98,10 +82,6 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"filenametools: unknown target '{target}'\n", file=sys.stderr)
         print(_usage(), file=sys.stderr)
         return 2
-
-    if target in OWN_HELP and any(a in ("-h", "--help") for a in rest):
-        print(OWN_HELP[target])
-        return 0
 
     module = importlib.import_module(f"filenametools.{TARGETS[target][0]}")
     sys.argv = [f"filenametools {target}", *rest]

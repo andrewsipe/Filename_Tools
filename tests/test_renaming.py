@@ -11,7 +11,7 @@ import pytest
 from filenametools.cli import TARGETS
 
 ROOT = Path(__file__).resolve().parents[1]
-LOOK_ONLY = {"check", "patterns", "corpus", "groups"}
+LOOK_ONLY = {"check", "groups"}
 NOT_FONTS = ["photo-reg.jpg", "my-notes.txt", "Invoice (1).pdf", "list-Bold Bold.txt", "memo-One.doc", "deck-Semi Bold.key"]
 
 

@@ -22,8 +22,6 @@ No other base/`*Enhanced*` pairs exist in this package. Other scripts are single
 | `FNT_RegularInserterEnhanced.py` | Insert missing Regular (canonical) |
 | `reorder.py` | Standard order in one run, and `--before` / `--after` |
 | `word_groups.py` | The word groups `reorder` uses, and the `groups` command |
-| `FNT_PatternAnalyzer.py` | Sequence/pattern stats on a filename list |
-| `FNT_CorpusPatternAnalyzer.py` | N-gram / corpus report, printed on screen |
 
 `FontFiles_Cleaner.py` does **not** subprocess the other `FNT_*` scripts (standalone tools, not a plugin host).
 
@@ -52,8 +50,7 @@ Enhanced is **not** a strict behavioral superset. Declutter chose Enhanced as th
 1. One Regular-inserter with base’s width matrix **or** Enhanced’s minimal list + bare-family behavior.
 2. Whether Compact/Tight / Semi\* widths matter enough to port into Enhanced.
 3. Rename drop `Enhanced`; wire console script; align README (still mentioned base name historically).
-4. Whether Pattern vs Corpus analyzers stay in the same product as the mutators, or move to a “diagnostics” bundle.
-5. `FontFiles_Cleaner` vs discrete `FNT_*` — orchestrate, replace, or keep as parallel entry points.
+4. `FontFiles_Cleaner` vs discrete `FNT_*` — orchestrate, replace, or keep as parallel entry points.
 
 ## Safe non-archive notes
 
@@ -85,3 +82,4 @@ Enhanced is **not** a strict behavioral superset. Declutter chose Enhanced as th
 - `normalize` has no list of abbreviations on purpose. It joins real weights only (Semi, Demi, Extra or Ultra with Bold, Black, Light, Thin, Hairline or Heavy).
 - `dedupe-words` is for batches where a site repeats long pieces in every name. It is not an everyday command, and it works on variable fonts too.
 - Next, if wanted: `cleaner` could run `normalize`, `regular` and `reorder` instead of its own copies.
+- `patterns` and `corpus` (1,357 lines) are gone. They were research reports on which words filenames use and in what order, and FontCore's word lists and `reorder` now hold those answers. If a new batch needs it, a "words I don't recognize" list in `check` would serve better.

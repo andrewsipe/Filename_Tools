@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.10.0] - 2026-12-23
 
 `reorder` is one command now. It replaces `reorder widths`, `slopes`, `optical` and `replace`, which were four separate tools.
 

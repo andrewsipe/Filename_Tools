@@ -1,6 +1,6 @@
 # Filename Tools
 
-**Version 0.9.0** · [Docs](https://andrewsipe.github.io/Filename_Tools/)
+**Version 0.10.0** · [Docs](https://andrewsipe.github.io/Filename_Tools/)
 
 A font collection gathered from many sources ends up with filenames in every style: `Probe Semi Bold Italic.otf`, `Probe-BdIt.otf`, `Probe_ItalicCondensed.ttf`. That makes a folder hard to scan, and the other font tools build names from these filenames.
 

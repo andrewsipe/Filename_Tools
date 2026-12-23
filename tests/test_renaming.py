@@ -32,39 +32,43 @@ def test_other_files_are_left_alone(tmp_path, target):
 
 def test_a_change_of_capitals_gets_no_copy_number(tmp_path):
     (tmp_path / "Probe-bold.otf").write_bytes(b"")
-    _run("capitalize", str(tmp_path))
+    _run("normalize", "--no-preview", str(tmp_path))
     assert [p.name for p in tmp_path.iterdir()] == ["Probe-Bold.otf"]
 
 
 def test_a_taken_name_gets_a_number_and_overwrite_is_gone(tmp_path):
-    (tmp_path / "Probe-Reg.otf").write_bytes(b"A")
-    (tmp_path / "Probe-Regular.otf").write_bytes(b"B")
-    assert _run("abbreviations", "--conflict", "overwrite", str(tmp_path)).returncode == 2
-    _run("abbreviations", str(tmp_path))
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["Probe-Regular (1).otf", "Probe-Regular.otf"]
-    assert (tmp_path / "Probe-Regular.otf").read_bytes() == b"B"
+    (tmp_path / "Probe-Italic.otf").write_bytes(b"A")
+    (tmp_path / "Probe-RegularItalic.otf").write_bytes(b"B")
+    assert _run("regular", "--conflict", "overwrite", str(tmp_path)).returncode == 2
+    _run("regular", str(tmp_path))
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["Probe-RegularItalic (1).otf", "Probe-RegularItalic.otf"]
+    assert (tmp_path / "Probe-RegularItalic.otf").read_bytes() == b"B"
 
 
-@pytest.mark.parametrize("target", ["cleaner", "capitalize"])
-def test_the_gaps_stay_when_there_is_no_hyphen(tmp_path, target):
+def test_normalize_skips_a_taken_name(tmp_path):
+    (tmp_path / "Probe-Semi Bold.otf").write_bytes(b"A")
+    (tmp_path / "Probe-Semibold.otf").write_bytes(b"B")
+    _run("normalize", "--no-preview", str(tmp_path))
+    assert (tmp_path / "Probe-Semi Bold.otf").read_bytes() == b"A"
+    assert (tmp_path / "Probe-Semibold.otf").read_bytes() == b"B"
+
+
+@pytest.mark.parametrize("command", [("cleaner",), ("normalize", "--no-preview")])
+def test_the_gaps_stay_when_there_is_no_hyphen(tmp_path, command):
     (tmp_path / "Probe Semi Bold Italic.otf").write_bytes(b"")
-    (tmp_path / "Probe_bold-italic.otf").write_bytes(b"")
-    _run(target, str(tmp_path))
-    names = sorted(p.name for p in tmp_path.iterdir())
-    assert "Probe Semi Bold Italic.otf" in names, names
-    assert "ProbeBold-Italic.otf" in names, names
+    (tmp_path / "AB_Probe sans-italic.otf").write_bytes(b"")
+    _run(*command, str(tmp_path))
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["AB_ProbeSans-Italic.otf", "Probe Semi Bold Italic.otf"]
 
 
-def test_capitalize_sets_a_named_word_apart(tmp_path):
-    for name in ("Probe-boldcondensed.otf", "Probe-extracondensedbold.otf", "Probe-cutbold.otf"):
-        (tmp_path / name).write_bytes(b"")
-    _run("capitalize", "-F", "condensed,cut", str(tmp_path))
-    assert sorted(p.name for p in tmp_path.iterdir()) == [
-        "Probe-BoldCondensed.otf", "Probe-CutBold.otf", "Probe-ExtraCondensedBold.otf",
-    ]
+@pytest.mark.parametrize("old_name", ["capitalize", "capitalize-after-hyphen"])
+def test_the_old_capitalize_names_run_normalize(tmp_path, old_name):
+    (tmp_path / "Probe-boldcondensed.otf").write_bytes(b"")
+    assert _run(old_name, "-F", "Condensed", "--no-preview", str(tmp_path)).returncode == 0
+    assert [p.name for p in tmp_path.iterdir()] == ["Probe-BoldCondensed.otf"]
 
 
-def test_the_old_capitalize_name_still_works(tmp_path):
-    (tmp_path / "Probe-bold.otf").write_bytes(b"")
-    assert _run("capitalize-after-hyphen", str(tmp_path)).returncode == 0
-    assert [p.name for p in tmp_path.iterdir()] == ["Probe-Bold.otf"]
+def test_dedupe_words_works_on_variable_fonts(tmp_path):
+    (tmp_path / "Probe-Variable-Variable.ttf").write_bytes(b"")
+    _run("dedupe-words", str(tmp_path))
+    assert [p.name for p in tmp_path.iterdir()] == ["Probe-Variable.ttf"]

@@ -37,7 +37,7 @@
         <code>cleaner</code> does the usual clean-up in one pass. It picks how much to change, from light to heavy, unless you set <code>--workflow</code>.
         Each part can be turned off (<code>--no-reorder-widths</code>, <code>--no-insert-regular</code>…). When a new name is already taken, it adds a number. A name with no hyphen keeps its spaces, so <code>check</code> can flag it.
       </li>
-      <li><span class="term">Add Regular</span><code>regular</code> inserts a missing <code>Regular</code>.</li>
+      <li><span class="term">Add Regular</span><code>regular</code> inserts a missing <code>Regular</code>. It leaves a name alone when it already has a weight, or when it has a slope but no hyphen.</li>
       <li><span class="term">Put words in order</span><code>reorder</code> moves widths, slopes and optical sizes into place in one run. <code>reorder widths</code>, <code>slopes</code> or <code>optical</code> does one part.</li>
     </ol>
 
@@ -46,16 +46,13 @@
     <table>
       <thead><tr><th>Command</th><th>What it does</th></tr></thead>
       <tbody>
-        <tr><td><code>normalize</code></td><td>Make a term's spelling and case consistent.</td></tr>
-        <tr><td><code>compound</code></td><td>Put compound words in the house form: <code>Semi Bold</code> → <code>Semibold</code>, <code>Semi Condensed</code> → <code>SemiCondensed</code>.</td></tr>
-        <tr><td><code>abbreviations</code></td><td>Expand abbreviations (<code>Reg</code> → <code>Regular</code>).</td></tr>
-        <tr><td><code>styles</code></td><td>Expand style-name abbreviations.</td></tr>
+        <tr><td><code>normalize</code></td><td>Fix the spelling and capitals of words: <code>Semi Bold</code> → <code>Semibold</code>, <code>bold</code> → <code>Bold</code>. <code>-F Condensed</code> also sets a word apart: <code>boldcondensed</code> becomes <code>BoldCondensed</code>.</td></tr>
         <tr><td><code>numbers</code></td><td>Number words to digits (<code>One</code> → <code>1</code>).</td></tr>
-        <tr><td><code>dedupe-words</code></td><td>Remove repeated words.</td></tr>
-        <tr><td><code>capitalize</code></td><td>Capitalize the word after a hyphen. <code>-F Condensed</code> also sets a word apart: <code>boldcondensed</code> becomes <code>BoldCondensed</code>.</td></tr>
-        <tr><td><code>hyphenation</code></td><td>Put the hyphen in a consistent place.</td></tr>
+        <tr><td><code>dedupe-words</code></td><td>Remove repeated words, for batches where every name repeats them: <code>Probe-Variable-Variable</code> → <code>Probe-Variable</code>, <code>ProbeCondensed-ProbeCondensedItalic</code> → <code>ProbeCondensed-Italic</code>. Preview it first, because some fonts repeat a word on purpose.</td></tr>
       </tbody>
     </table>
+
+    <p><code>normalize</code> keeps an underscore, a family's own capitals (<code>probeSans</code>) and the spaces in a name with no hyphen.</p>
 
     <h2>Moving words</h2>
     <p>On its own, <code>reorder</code> writes <code>Family[Optical]-[Width][the rest][Slope]</code>. An optical size is a word like <code>Display</code> or <code>Text</code>, for the size a font is drawn for.</p>

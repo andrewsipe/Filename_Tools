@@ -18,7 +18,8 @@ import unicodedata
 from pathlib import Path
 from typing import List, Set, Tuple, Dict, Optional
 
-from filenametools.FNT_AbbreviationsExpander import build_new_filename as expand_listed
+from filenametools.abbreviations import expand
+from filenametools.FNT_Normalizer import capitalize_words
 from filenametools.renaming import taken, unique_destination
 from filenametools.reorder import arrange
 from filenametools.variable_names import is_variable_filename
@@ -183,60 +184,20 @@ def _tokenize(text: str) -> List[str]:
 
 def expand_abbreviations(filename: str) -> Tuple[str, bool]:
     """
-    Expand the abbreviations that the `abbreviations` command lists, in the style part only.
+    Expand the abbreviations listed in abbreviations.py, in the style part only.
 
     A family name can look like an abbreviation (SampleLT is not SampleLight), so it is left alone.
     """
     stem, suffixes = _split_stem_and_suffixes(filename)
     family, hyphen, style = stem.partition("-")
-    new_filename = f"{family}{hyphen}{expand_listed(style)[0]}{suffixes}"
+    new_filename = f"{family}{hyphen}{expand(style)}{suffixes}"
     return new_filename, new_filename != filename
 
 
 def normalize_delimiters(filename: str) -> Tuple[str, bool]:
-    """
-    Remove underscores and spaces, preserve hyphens.
-    Preserve existing PascalCase capitalization.
-
-    Only capitalize if:
-    - After hyphen AND next char is lowercase
-    - After underscore/space removal AND next char is lowercase
-
-    Examples:
-        sample_neue-bold.ttf      → SampleNeue-Bold.ttf
-        SampleNeue-BoldItalic.ttf → SampleNeue-BoldItalic.ttf (no change)
-        my_font-semibold.ttf         → MyFont-Semibold.ttf
-    """
+    """Remove spaces and start each word with a capital, the way `normalize` does."""
     stem, suffixes = _split_stem_and_suffixes(filename)
-
-    if not stem or "-" not in stem:
-        return filename, False  # no hyphen: the gaps are the only family/style break left, so `check` flags it instead
-
-    out = []
-    capitalize_next = False
-
-    for ch in stem:
-        if ch == "-":
-            out.append(ch)
-            capitalize_next = True  # Will capitalize if next is lowercase
-            continue
-
-        if ch in ("_", " "):
-            # Remove delimiter, mark to capitalize next
-            capitalize_next = True
-            continue
-
-        if capitalize_next and ch.isalpha():
-            if ch.islower():
-                out.append(ch.upper())  # Only capitalize if it's lowercase
-            else:
-                out.append(ch)  # Preserve existing uppercase
-            capitalize_next = False
-        else:
-            out.append(ch)
-
-    new_stem = "".join(out)
-    new_filename = f"{new_stem}{suffixes}"
+    new_filename = f"{capitalize_words(stem)}{suffixes}"
     return new_filename, new_filename != filename
 
 
@@ -623,9 +584,9 @@ def validate_for_parser(filename: str) -> Tuple[bool, str]:
     Validate filename meets parser requirements.
 
     Requirements:
-    - PascalCase (no spaces or underscores)
+    - No spaces
     - 0 or 1 hyphen only
-    - Each part starts with uppercase
+    - The style starts with uppercase or a digit
 
     Returns: (is_valid, error_message)
     """
@@ -634,18 +595,17 @@ def validate_for_parser(filename: str) -> Tuple[bool, str]:
     if not stem:
         return False, "Empty stem"
 
-    if " " in stem or "_" in stem:
-        return False, "Contains spaces/underscores (must be PascalCase)"
+    if " " in stem:
+        return False, "Contains spaces"
 
     # Parser allows 0 or 1 hyphen (not "must have exactly 1")
     # So we just check it's not excessive
     if stem.count("-") > 1:
         return False, "Multiple hyphens"
 
-    # Each part should start with uppercase OR digit
-    for part in stem.split("-"):
-        if part and not (part[0].isupper() or part[0].isdigit()):
-            return False, f"Part '{part}' doesn't start with uppercase or digit"
+    style = stem.partition("-")[2]
+    if style and not (style[0].isupper() or style[0].isdigit()):
+        return False, f"Part '{style}' doesn't start with uppercase or digit"
 
     return True, ""
 
@@ -785,7 +745,7 @@ def determine_workflow(files: List[Path]) -> str:
     """
     Analyze files and recommend workflow.
 
-    - If files have major issues (lowercase, underscores) → moderate
+    - If files have major issues (lowercase, spaces) → moderate
     - If files are mostly clean → safe
     - Never auto-select aggressive
     """
@@ -805,7 +765,7 @@ def determine_workflow(files: List[Path]) -> str:
     # Determine workflow (conservative approach)
     if avg_severity > 0.5:
         workflow = "moderate"  # Files need cleanup
-        desc = "Files need cleanup (lowercase, underscores, etc.)"
+        desc = "Files need cleanup (lowercase, spaces, etc.)"
     else:
         workflow = "safe"  # Files are mostly clean
         desc = "Files are mostly clean (minor fixes only)"
@@ -830,19 +790,19 @@ def show_workflow_details(workflow: str) -> None:
     """Show detailed information about the selected workflow and its operations."""
     workflow_operations = {
         "safe": [
-            ("normalize_delimiters", "Remove _ and spaces, preserve PascalCase"),
+            ("normalize_delimiters", "Remove spaces, capitalize each word"),
             ("deduplicate", "Remove duplicate words"),
             ("fix_hyphenation", "Fix consecutive/trailing hyphens only"),
         ],
         "moderate": [
-            ("normalize_delimiters", "Remove _ and spaces, preserve PascalCase"),
+            ("normalize_delimiters", "Remove spaces, capitalize each word"),
             ("normalize_compounds", "Normalize using dictionary (conservative)"),
             ("deduplicate", "Remove duplicate words"),
             ("fix_hyphenation", "Fix consecutive/trailing hyphens only"),
         ],
         "aggressive": [
             ("expand_abbreviations", "Expand abbreviations"),
-            ("normalize_delimiters", "Remove _ and spaces, preserve PascalCase"),
+            ("normalize_delimiters", "Remove spaces, capitalize each word"),
             ("normalize_compounds", "Normalize using dictionary + patterns"),
             ("fix_hyphenation", "Merge multiple hyphens into family"),
             ("reorder_widths", "Move width terms to start"),
@@ -856,7 +816,7 @@ def show_workflow_details(workflow: str) -> None:
                 "expand_abbreviations",
                 "Expand abbreviated terms (Bd → Bold, Cond → Condensed)",
             ),
-            ("normalize_delimiters", "Remove _ and spaces, preserve PascalCase"),
+            ("normalize_delimiters", "Remove spaces, capitalize each word"),
             ("normalize_compounds", "Fix compound word casing (SemiBold → Semibold)"),
             ("fix_hyphenation", "Single hyphen between family-style"),
             ("reorder_widths", "Move width terms to start of style part"),
@@ -869,14 +829,14 @@ def show_workflow_details(workflow: str) -> None:
                 "expand_abbreviations",
                 "Expand abbreviated terms (Bd → Bold, Cond → Condensed)",
             ),
-            ("normalize_delimiters", "Remove _ and spaces, preserve PascalCase"),
+            ("normalize_delimiters", "Remove spaces, capitalize each word"),
             ("normalize_compounds", "Fix compound word casing (SemiBold → Semibold)"),
             ("fix_hyphenation", "Single hyphen between family-style"),
             ("reorder_widths", "Move width terms to start of style part"),
             ("deduplicate", "Remove duplicate words in filenames"),
         ],
         "light": [
-            ("normalize_delimiters", "Remove _ and spaces, preserve PascalCase"),
+            ("normalize_delimiters", "Remove spaces, capitalize each word"),
             ("normalize_compounds", "Fix compound word casing (SemiBold → Semibold)"),
             ("fix_hyphenation", "Single hyphen between family-style"),
             ("deduplicate", "Remove duplicate words in filenames"),

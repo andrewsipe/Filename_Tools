@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """
-Normalize specific terms in font filenames using case-insensitive find-and-replace.
-
-Focus: Replace case variations of specific terms with their normalized forms.
+Fix the spelling and capitals of the words in font filenames.
 
 Logic:
-1. Process case-sensitive and case-insensitive dictionary replacements on the stem.
-2. Strip spaces; collapse duplicated hyphens so patterns like Semi--Bold normalize.
+1. Remove spaces and start each word with a capital (only in a name with a hyphen).
+2. Apply the case-sensitive and case-insensitive replacements below.
 3. For Semi/Extra/Demi/Super/Ultra anchored after start or '-', strip the hyphen before the tail
    (de-hyphen), then apply COMPOUND_NORMALIZATIONS casing only when the merged token matches a
    dict key — otherwise preserve the tail's original casing (e.g. Ultra-Condensed → UltraCondensed).
@@ -27,6 +25,7 @@ from typing import List, Sequence, Tuple
 # ruff: noqa: E402
 
 import FontCore.core_console_styles as cs
+from filenametools.renaming import taken
 from filenametools.variable_names import is_variable_filename
 import FontCore.core_file_collector as collector
 from FontCore.core_font_style_dictionaries import COMPOUND_NORMALIZATIONS
@@ -36,16 +35,12 @@ from FontCore.core_font_style_dictionaries import COMPOUND_NORMALIZATIONS
 
 # Case-insensitive term normalization
 NORMALIZATION_DICT: dict[str, str] = {
-    "emib": "emib",
-    "emil": "emil",
-    "emit": "emit",
-    "trab": "trab",
-    "tral": "tral",
-    "trat": "trat",
-    "trah": "trah",
     "smallcaps": "Smallcaps",
     "typeface": "",
 }
+
+# SemiBold is one word, Semibold. SemiCondensed and ExtraTall are not weights and stay as they are.
+_SPLIT_WEIGHT = re.compile(r"(Semi|Demi|Extra|Ultra)(Bold|Black|Light|Thin|Hairline|Heavy)(?![a-z])")
 
 # Case-sensitive term normalization (with delimiters)
 CASE_SENSITIVE_DICT: dict[str, str] = {
@@ -56,8 +51,6 @@ CASE_SENSITIVE_DICT: dict[str, str] = {
     "Obl.": "Oblique.",
     "Obliq.": "Oblique.",
     "SC.": "Smallcaps.",
-    "Pro.": "Pro-Regular.",
-    "Std.": "Std-Regular.",
     "ItalicAlt.": "AltItalic.",
     "ItalicSmallCaps": "SmallcapsItalic",
     "ItalicSmallcaps": "SmallcapsItalic",
@@ -85,9 +78,38 @@ def is_variable_font(filename: str) -> bool:
     return any(re.search(pattern, stem_lower) for pattern in patterns)
 
 
-def remove_spaces(text: str) -> str:
-    """Remove all space characters from the given text."""
-    return text.replace(" ", "")
+def capitalize_words(stem: str) -> str:
+    """Start each word with a capital and remove the spaces.
+
+    A name with no hyphen keeps its spaces: they are the only family/style break left, so `check` flags it instead.
+    A family with capitals of its own (probeSans) keeps them, and so does a word after a digit (18ptBold).
+    """
+    family, hyphen, style = stem.partition("-")
+    if not hyphen:
+        return stem
+    if family == family.lower():
+        family = re.sub(r"(^|_)([^\W\d_])", lambda m: m[1] + m[2].upper(), family)
+    stem = re.sub(
+        r"([- ]+)([^\W\d_])", lambda m: ("-" if "-" in m[1] else "") + m[2].upper(), f"{family}-{style}"
+    )
+    return stem.replace(" ", "")
+
+
+def set_words_apart(text: str, words: Sequence[str]) -> str:
+    """Capitalize each named word and the letter after it: boldcondensed with Condensed is boldCondensed."""
+    for word in words:
+        text = re.sub(
+            f"({re.escape(word)})(.?)", lambda m: m[1][0].upper() + m[1][1:] + m[2].upper(), text, flags=re.IGNORECASE
+        )
+    return text
+
+
+def titlecase_allcaps(text: str, spare: Sequence[str]) -> str:
+    """ALLCAPS becomes Allcaps, except the words to spare."""
+    kept = {w.lower() for w in spare}
+    return re.sub(
+        r"[^\W\d_]{2,}", lambda m: m[0].capitalize() if m[0].isupper() and m[0].lower() not in kept else m[0], text
+    )
 
 
 def normalize_hyphens(text: str) -> str:
@@ -230,26 +252,30 @@ def remove_counter_suffix(filename: str) -> Tuple[str, bool]:
 # --- Normalization Logic ------------------------------------------------------------------------
 
 
-def normalize_filename(filename: str) -> Tuple[str, List[str]]:
+def normalize_filename(
+    filename: str, find: Sequence[str] = (), title_case: bool = False
+) -> Tuple[str, List[str]]:
     """
-    Normalize terms in filename using case-insensitive matching.
+    Fix the capitals, then the spelling of known terms, in a filename.
 
     Returns (normalized_filename, list_of_terms_replaced).
     Terms are replaced in dictionary order, first occurrence only.
     """
     # Skip variable fonts
-    if is_variable_font(filename):
+    if is_variable_font(filename) or is_variable_filename(filename):
         return filename, []
 
     stem, suffixes = split_stem_and_suffixes(filename)
     if not stem:
         return filename, []
 
+    capitals = titlecase_allcaps(stem, find) if title_case else stem
+    capitals = set_words_apart(capitalize_words(capitals), find)
+
     replaced_terms = []
     # For case-sensitive terms (which may include periods before extensions),
     # search in the full filename to catch terms like "It." before ".otf"
-    full_name = Path(filename).name
-    result = full_name
+    result = f"{capitals}{suffixes}"
 
     # Process case-sensitive terms first (sorted by length, longest first)
     sorted_case_sensitive = sorted(
@@ -288,6 +314,9 @@ def normalize_filename(filename: str) -> Tuple[str, List[str]]:
     result = updated_path.stem
     suffixes = updated_path.suffix
 
+    replaced_terms += [m[0] for m in _SPLIT_WEIGHT.finditer(result)]
+    result = _SPLIT_WEIGHT.sub(lambda m: m[1] + m[2].lower(), result)
+
     # Process case-insensitive terms (sorted by length, longest first)
     sorted_terms = sorted(
         NORMALIZATION_DICT.items(), key=lambda x: len(x[0]), reverse=True
@@ -310,7 +339,6 @@ def normalize_filename(filename: str) -> Tuple[str, List[str]]:
             replaced_terms.append(find_term)
 
     # Collapse hyphen-doubling first so Semi--Bold can become Semibold in one compound pass.
-    result = remove_spaces(result)
     result = normalize_hyphens(result)
     result = sanitize_modifier_hyphens(result)
     result = merge_literal_hyphen_compounds(result)
@@ -331,6 +359,8 @@ def analyze_files(
     paths: List[Path],
     recursive: bool,
     remove_counter: bool = False,
+    find: Sequence[str] = (),
+    title_case: bool = False,
 ) -> dict:
     """
     Analyze files to determine what terms will be normalized and/or counters removed.
@@ -353,7 +383,7 @@ def analyze_files(
         old_name = file_path.name
 
         # Use compute_rename to get the final name (handles both normalization and counter removal)
-        decision = compute_rename(file_path, remove_counter=remove_counter)
+        decision = compute_rename(file_path, remove_counter, find, title_case)
         new_name = decision.new_name
         replaced_terms = decision.replaced_terms
 
@@ -523,10 +553,12 @@ class RenameDecision:
     destination: Path
 
 
-def compute_rename(file_path: Path, remove_counter: bool = False) -> RenameDecision:
+def compute_rename(
+    file_path: Path, remove_counter: bool = False, find: Sequence[str] = (), title_case: bool = False
+) -> RenameDecision:
     """Compute the rename decision for a file."""
     old_name = file_path.name
-    new_name, replaced_terms = normalize_filename(old_name)
+    new_name, replaced_terms = normalize_filename(old_name, find, title_case)
 
     # Apply counter removal if requested (after normalization)
     if remove_counter:
@@ -546,11 +578,13 @@ def perform_rename(
     dry_run: bool,
     verbose: bool,
     remove_counter: bool = False,
+    find: Sequence[str] = (),
+    title_case: bool = False,
 ) -> Tuple[bool, str | None]:
     """Perform the actual file rename operation."""
     if is_variable_filename(file_path.name):  # set by fontrenamer from the font's tables
         return False, None
-    decision = compute_rename(file_path, remove_counter=remove_counter)
+    decision = compute_rename(file_path, remove_counter, find, title_case)
     if decision.new_name == decision.old_name:
         if verbose:
             cs.StatusIndicator("unchanged").add_file(str(file_path)).emit()
@@ -565,10 +599,7 @@ def perform_rename(
         else (file_path.name, False)
     )
 
-    # Conflict handling: skip if destination exists and is a different file
-    # On case-insensitive filesystems (macOS), same file with different case will exist()
-    # So we check if it's actually a different file (case-insensitively different name)
-    if str(destination).lower() != str(file_path).lower() and destination.exists():
+    if taken(destination, file_path):
         # Special message for counter removal conflicts
         if remove_counter and had_counter:
             cs.StatusIndicator("warning").add_file(decision.new_name).with_explanation(
@@ -608,10 +639,13 @@ def perform_rename(
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     """Parse command line arguments."""
     parser = argparse.ArgumentParser(
-        description="Normalize specific terms in font filenames using case-insensitive find-and-replace."
+        description=(
+            "Fix the spelling and capitals of the words in font filenames. Spaces are removed, except in a name with "
+            "no hyphen. When the new name is already taken, the file is skipped."
+        )
     )
     parser.add_argument(
-        "paths", nargs="+", help="File(s) and/or director(y/ies) to process"
+        "paths", nargs="+", help="fonts or folders"
     )
     parser.add_argument(
         "-r", "--recursive", action="store_true", help="include subfolders"
@@ -628,9 +662,24 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         help="skip the preview and start right away",
     )
     parser.add_argument(
+        "-F",
+        "--find",
+        metavar="WORDS",
+        type=lambda text: [w.strip() for w in text.split(",") if w.strip()],
+        default=[],
+        help="words to set apart, comma-separated: capitalize each one and the letter after it "
+        "(boldcondensed with -F Condensed becomes BoldCondensed)",
+    )
+    parser.add_argument(
+        "-t",
+        "--title-case",
+        action="store_true",
+        help="also turn words in all capitals into title case (ALLCAPS becomes Allcaps), except the words in -F",
+    )
+    parser.add_argument(
         "--counter-remover",
         action="store_true",
-        help="Remove ~### duplicate counters from filenames (cannot be used with --recursive)",
+        help="remove copy numbers such as ~001 (can't be used with --recursive)",
     )
     args = parser.parse_args(argv)
 
@@ -666,6 +715,8 @@ def main(argv: Sequence[str]) -> int:
             path_objects,
             args.recursive,
             remove_counter=args.counter_remover,
+            find=args.find,
+            title_case=args.title_case,
         )
 
         if analysis["files_with_changes"]:
@@ -705,6 +756,8 @@ def main(argv: Sequence[str]) -> int:
             dry_run=args.dry_run,
             verbose=args.verbose,
             remove_counter=args.counter_remover,
+            find=args.find,
+            title_case=args.title_case,
         )
         if did_change:
             changed += 1

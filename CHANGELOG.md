@@ -1,5 +1,25 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- `capitalize` is now part of `normalize`, with its options `-F` and `-t`. The old names still work and run `normalize`. It shows a preview and asks before it renames, unless you add `--no-preview`.
+- `normalize` starts every word in the style with a capital, and every word in a family name that has no capitals at all. A family's own capitals stay (`probeSans`), and so does a letter after a digit (`18ptBold`).
+- `normalize` and `cleaner` keep underscores. A vendor prefix such as `AB_Probe` is part of the family name.
+- `normalize` keeps the spaces in a name with no hyphen, because they are all that shows where the family ends. `check` flags these names.
+- `normalize` no longer adds `Regular` after `Pro` or `Std`. That is the job of `regular`.
+- `dedupe-words` works on variable fonts, and removes a repeated start: `Probe-Variable-Variable` becomes `Probe-Variable`, and `ProbeCondensed-ProbeCondensedItalic` becomes `ProbeCondensed-Italic`. It leaves a name alone when that would remove the whole style.
+
+### Fixed
+- `regular` no longer adds a second weight to a name with several hyphens. `Probe-Light-Italic` became `Probe-Light-RegularItalic`. It also leaves a name such as `Probe Italic` alone, where it used to write `Probe Italic-Regular`.
+- `numbers` no longer reads Point as zero. `Probe-12Point` became `Probe-120`.
+- `normalize` joins only real weights. `ExtraTall` became `Extratall`, and `NeutralItalic` became `Neutralitalic`.
+- `dedupe-words` compares whole pieces. `X37_X51` became `X37_51`.
+
+### Removed
+- `compound`, `abbreviations`, `styles` and `hyphenation`. `normalize` does the useful part of `compound`, and `reorder` moves a width out of the family name. `cleaner` still expands abbreviations in its heavier workflows.
+- The options `-e` and `-w` of `capitalize`. Use `-F` with the width instead of `-w`.
+
 ## [0.10.0] - 2026-12-23
 
 `reorder` is one command now. It replaces `reorder widths`, `slopes`, `optical` and `replace`, which were four separate tools.

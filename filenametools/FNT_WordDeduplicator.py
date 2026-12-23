@@ -1,20 +1,11 @@
 #!/usr/bin/env python3
 """
-Remove duplicate/repeated words in filenames while preserving delimiters.
+Remove repeated words from filenames, for batches of downloaded fonts that repeat long pieces.
 
-Example:
-  Widget-Süd-Wide-Süd-Wide-SemiBold.ttf -> Widget-Süd-Wide-SemiBold.ttf
-
-Rules:
-- Deduplicate case-insensitively using Unicode NFC + casefold for comparison.
-- Preserve original casing and delimiters of the first occurrence.
-- Remove the immediate preceding hyphen/underscore/space when a duplicate token
-  is removed to avoid stray separators.
-- Only alphabetic segments are considered "words"; other parts are preserved.
-
-Safety & CLI:
-- Conflicts handled via --conflict (skip|unique), default unique.
-- Dry-run supported.
+Examples:
+  Widget-Süd-Wide-Süd-Wide-SemiBold.ttf             -> Widget-Süd-Wide-SemiBold.ttf
+  ProbeCondensed-ProbeCondensedRegularItalic.ttf    -> ProbeCondensed-RegularItalic.ttf
+  Probe-Variable-Variable.ttf                       -> Probe-Variable.ttf
 """
 
 from __future__ import annotations
@@ -24,13 +15,12 @@ import re
 import sys
 import unicodedata
 from pathlib import Path
-from typing import Iterable, List, Tuple
+from typing import Iterable, Tuple
 
 # ruff: noqa: E402
 
 import FontCore.core_console_styles as cs
 from filenametools.renaming import iter_target_files, taken, unique_destination
-from filenametools.variable_names import is_variable_filename
 
 
 # --- Helpers ------------------------------------------------------------------------------------
@@ -45,48 +35,6 @@ def split_stem_and_suffixes(filename: str) -> Tuple[str, str]:
     return stem, suffixes
 
 
-def tokenize_segments(basename: str) -> List[str]:
-    """Split basename into word vs delimiter segments, preserving delimiters.
-
-    Word segments include letters and their Unicode combining marks (Mn/Mc/Me),
-    so sequences like "Su\u0308d" stay intact and don't leak marks when removed.
-    """
-    if not basename:
-        return []
-
-    def _is_mark(ch: str) -> bool:
-        try:
-            return unicodedata.category(ch).startswith("M")
-        except Exception:
-            return False
-
-    def _is_word_char(ch: str) -> bool:
-        return ch.isalpha() or _is_mark(ch)
-
-    parts: List[str] = []
-    buf: List[str] = []
-    is_word_prev = _is_word_char(basename[0])
-    for ch in basename:
-        is_word = _is_word_char(ch)
-        if is_word == is_word_prev:
-            buf.append(ch)
-        else:
-            parts.append("".join(buf))
-            buf = [ch]
-            is_word_prev = is_word
-    if buf:
-        parts.append("".join(buf))
-    return parts
-
-
-def _is_alpha_part(text: str) -> bool:
-    if not text:
-        return False
-    # Consider a part a word if it contains at least one letter. Combining marks
-    # alone (rare at string start) are not treated as a separate word.
-    return any(ch.isalpha() for ch in text)
-
-
 def normalize_for_compare(token: str) -> str:
     """Normalize token for comparison: NFC + casefold."""
     try:
@@ -95,54 +43,40 @@ def normalize_for_compare(token: str) -> str:
         return token.lower()
 
 
-def deduplicate_words_in_basename(basename: str) -> Tuple[str, List[str]]:
-    """Remove repeated alphabetic tokens, preserving first occurrence and delimiters.
+def _strip_repeated_start(stem: str) -> str:
+    """Drop everything before a separator when it is repeated right after it: AB-ABBold becomes AB-Bold."""
+    for sep in re.finditer(r"[-_ ]", stem):
+        left, right = stem[: sep.start()], stem[sep.end() :]
+        rest = right[len(left) :]
+        same = normalize_for_compare(right[: len(left)]) == normalize_for_compare(left)
+        if left and same and rest.strip("-_ ") and not rest[0].islower():
+            return f"{left}{sep.group()}{rest.lstrip('-_ ')}"
+    return stem
 
-    Returns (new_basename, removed_tokens_keys) where removed_tokens_keys are the
-    normalized keys of tokens removed (for potential diagnostics).
-    """
-    parts = tokenize_segments(basename)
-    if not parts:
-        return basename, []
 
+def deduplicate_words(stem: str) -> str:
+    """Keep the first of each repeated word, with its spelling and separator."""
+    new = re.sub(r"(?<=[^-_ ])[-_ ]?Variable([-_ ])(?=Variable)", r"\1", stem)
+    new = _strip_repeated_start(new)
     seen: set[str] = set()
-    removed: List[str] = []
-    out_parts: List[str] = []
-
-    for part in parts:
-        if not _is_alpha_part(part):
-            out_parts.append(part)
+    kept = carried = ""
+    for sep, word in re.findall(r"([-_ ]*)([^-_ ]*)", new):
+        key = normalize_for_compare(word)
+        if key in seen and any(ch.isalpha() for ch in key):
+            carried = carried or sep
             continue
-
-        key = normalize_for_compare(part)
-        if key in seen:
-            # Remove a simple preceding separator like '-', '_', or space if present
-            if (
-                out_parts
-                and not _is_alpha_part(out_parts[-1])
-                and all(ch in "-_ " for ch in out_parts[-1])
-            ):
-                out_parts.pop()
-            removed.append(key)
-            continue
-
         seen.add(key)
-        out_parts.append(part)
-
-    new_text = "".join(out_parts)
-    # Collapse leftover multiple hyphens
-    new_text = re.sub(r"-{2,}", "-", new_text)
-    return new_text, removed
+        kept += (carried or sep if word else sep) + word  # AB_Probe-AB_Black keeps its hyphen
+        carried = ""
+    if "-" in stem and "-" not in kept:
+        return stem  # Probe-Probe: the style would be gone
+    return kept
 
 
 def build_new_filename(original_name: str) -> Tuple[str, bool]:
     stem, suffixes = split_stem_and_suffixes(original_name)
-    new_stem, removed = deduplicate_words_in_basename(stem)
-    return f"{new_stem}{suffixes}", bool(removed) and (
-        f"{new_stem}{suffixes}" != original_name
-    )
-
-
+    new_name = f"{deduplicate_words(stem)}{suffixes}"
+    return new_name, new_name != original_name
 
 
 def perform_rename(
@@ -152,8 +86,6 @@ def perform_rename(
     conflict: str,
     verbose: bool,
 ) -> Tuple[bool, str | None]:
-    if is_variable_filename(file_path.name):  # set by fontrenamer from the font's tables
-        return False, None
     old_name = file_path.name
     new_name, changed = build_new_filename(old_name)
 

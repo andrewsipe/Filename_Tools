@@ -30,7 +30,9 @@ from typing import Sequence, Set, Tuple
 
 import FontCore.core_console_styles as cs
 from filenametools.renaming import iter_target_files, taken, unique_destination
+from filenametools.reorder import find
 from filenametools.variable_names import is_variable_filename
+from filenametools.word_groups import builtin
 import FontCore.core_font_style_dictionaries as _core
 
 
@@ -218,6 +220,9 @@ def build_new_filename(original_name: str) -> Tuple[str, bool, str]:
         parts = stem.rsplit("-", 1)
         if parts[0] and parts[1]:
             family_part, style_part = parts[0], parts[1]
+            between = family_part.partition("-")[2]  # Light in Probe-Light-Italic
+            if contains_core_weight(between) or any(f.kind == "weights" for f in find(between, builtin())):
+                return original_name, False, "has_weight"
         else:
             # Malformed hyphen usage
             family_part, style_part = stem, ""
@@ -226,6 +231,8 @@ def build_new_filename(original_name: str) -> Tuple[str, bool, str]:
         # e.g., "EdsMarketBoldScript" - don't add Regular to family names!
         if contains_core_weight(stem):
             return original_name, False, "weight_in_family_name"
+        if any(f.kind == "slopes" for f in find(stem, builtin())):
+            return original_name, False, "slope_without_hyphen"  # Probe Italic: where the family ends is a guess
         # No hyphen and no weight: entire stem is family, style is empty
         family_part, style_part = stem, ""
 

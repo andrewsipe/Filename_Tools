@@ -81,7 +81,7 @@ def _is_single_digit_number(word: str) -> bool:
 
     Returns True if the word converts to a number between 0 and 9.
     """
-    if not _W2N_AVAILABLE:
+    if not _W2N_AVAILABLE or word.lower() == "point":  # w2n reads a lone Point as 0
         return False
     try:
         number = w2n.word_to_num(word.lower())  # type: ignore
@@ -148,6 +148,8 @@ def find_number_sequence(
 
     for end_idx in range(start_idx + 1, len(words) + 1):
         sequence = words[start_idx:end_idx]
+        if sequence[-1].lower() == "point":  # a type size, not a decimal
+            break
         # Join with spaces for w2n
         number_text = " ".join(w.lower() for w in sequence)
 

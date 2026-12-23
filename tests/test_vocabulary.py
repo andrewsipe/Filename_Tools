@@ -1,6 +1,5 @@
 """One vocabulary: the tools read their term lists from FontCore, so a word added there reaches every tool."""
 
-import importlib
 import subprocess
 import sys
 from pathlib import Path
@@ -9,18 +8,6 @@ import pytest
 from FontCore import core_font_style_dictionaries as d
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def mod(name):
-    return importlib.import_module(f"filenametools.{name}")
-
-
-def test_hyphen_terms_come_from_fontcore():
-    for name in ("FNT_HyphenationConsistency", "FNT_StyleNameExpander"):
-        m = mod(name)
-        assert m.HYPHEN_LEFT_TERMS == set(d.HYPHEN_LEFT_TERMS), name
-        assert m.HYPHEN_RIGHT_TERMS == set(d.HYPHEN_RIGHT_TERMS), name
-        assert m.COMPOUND_PREFIXES == set(d.COMPOUND_PREFIXES), name
 
 
 def test_the_unused_stat_lists_are_gone():

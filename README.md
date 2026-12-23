@@ -4,7 +4,7 @@
 
 A font collection gathered from many sources ends up with filenames in every style: `Probe Semi Bold Italic.otf`, `Probe-BdIt.otf`, `Probe_ItalicCondensed.ttf`. That makes a folder hard to scan, and the other font tools build names from these filenames.
 
-`filenametools` cleans them up into one pattern, `Family-WidthWeightSlope`: it expands abbreviations, joins compound words, puts the words in a consistent order and adds a missing `Regular`.
+`filenametools` cleans them up into one pattern, `Family-WidthWeightSlope`: it fixes the spelling and capitals of words, puts them in a consistent order and adds a missing `Regular`.
 
 ## What it does
 
@@ -34,7 +34,7 @@ filenametools cleaner -n -r fonts/      # preview the clean-up
 filenametools cleaner -r fonts/         # do it
 ```
 
-A good order: `check`, then `cleaner` (or the single commands you need), then `regular`, then `reorder`.
+A good order: `check`, then `normalize` (or `cleaner`), then `regular`, then `reorder`.
 
 ## Part of a set of font tools
 
@@ -61,13 +61,9 @@ The [run order](https://andrewsipe.github.io/FontCore/run-order.html) page expla
 | `patterns` | Finds the naming patterns in a text file of filenames |
 | `corpus` | Reports which words and word pairs the filenames use |
 | `cleaner` | The usual clean-up in one pass |
-| `normalize` | Makes a word's spelling and capitals consistent |
-| `compound` | Puts compound words in the house form: `Semi Bold` → `Semibold`, `Semi Condensed` → `SemiCondensed` |
-| `abbreviations`, `styles` | Expand abbreviations (`Reg` → `Regular`) |
+| `normalize` | Fixes the spelling and capitals of words: `Semi Bold` → `Semibold`, `bold` → `Bold`. `-F Condensed` also sets a word apart: `boldcondensed` → `BoldCondensed` |
 | `numbers` | Number words to digits (`One` → `1`; needs `word2number`) |
-| `dedupe-words` | Removes repeated words |
-| `capitalize` | Capitalizes the word after the hyphen. `-F Condensed` also sets a word apart: `boldcondensed` becomes `BoldCondensed` |
-| `hyphenation` | Puts the hyphen in a consistent place |
+| `dedupe-words` | Removes repeated words, for batches where every name repeats them: `ProbeCondensed-ProbeCondensedItalic` → `ProbeCondensed-Italic` |
 | `regular` | Adds a missing `Regular` |
 | `reorder` | Puts widths, slopes and optical sizes in place, or moves the words you name |
 | `groups` | Shows and changes the word lists that `reorder` uses |
@@ -88,7 +84,7 @@ The first part moves, and the part after `--before` or `--after` stays where it 
 
 `filenametools groups weights` shows the words in a group. Add one with `filenametools groups weights --add Slim`.
 
-The older names `reorder-widths`, `reorder-slopes`, `reorder-optical` and `capitalize-after-hyphen` still work. The [docs site](https://andrewsipe.github.io/Filename_Tools/) has more.
+The older names `reorder-widths`, `reorder-slopes`, `reorder-optical`, `capitalize` and `capitalize-after-hyphen` still work. The [docs site](https://andrewsipe.github.io/Filename_Tools/) has more.
 
 ## Development
 

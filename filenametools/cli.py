@@ -17,14 +17,9 @@ from filenametools import __version__
 TARGETS: Dict[str, Tuple[str, str]] = {
     "check": ("FNT_Check", "list filenames that need a look (changes nothing)"),
     "cleaner": ("FontFiles_Cleaner", "the usual clean-up in one pass (light to heavy workflows)"),
-    "normalize": ("FNT_Normalizer", "make a term's spelling and case consistent"),
+    "normalize": ("FNT_Normalizer", "fix the spelling and capitals of words (Semi Bold -> Semibold)"),
     "numbers": ("FNT_NumberWordConverter", "number words to digits (One -> 1)"),
-    "compound": ("FNT_CompoundWordNormalizer", "put compound words in the house form (Semi Bold -> Semibold)"),
-    "abbreviations": ("FNT_AbbreviationsExpander", "expand abbreviations (Reg -> Regular)"),
-    "styles": ("FNT_StyleNameExpander", "expand style-name abbreviations"),
-    "capitalize": ("FNT_CapitalizeAfterHyphen", "capitalize after hyphens, and around words you name (-F WORD)"),
-    "hyphenation": ("FNT_HyphenationConsistency", "put hyphens in a consistent place"),
-    "dedupe-words": ("FNT_WordDeduplicator", "remove duplicate words"),
+    "dedupe-words": ("FNT_WordDeduplicator", "remove repeated words (Probe-ProbeBold -> Probe-Bold)"),
     "regular": ("FNT_RegularInserterEnhanced", "insert a missing Regular"),
     "reorder": ("reorder", "put words in order, or move them (--before, --after)"),
     "groups": ("word_groups", "see or change the word lists that reorder uses"),
@@ -39,15 +34,16 @@ GROUPS: List[Tuple[str, List[str]]] = [
     ("Do the usual clean-up in one go", ["cleaner"]),
     (
         "Fix the words",
-        ["normalize", "compound", "abbreviations", "styles", "numbers", "dedupe-words", "capitalize"],
+        ["normalize", "numbers", "dedupe-words"],
     ),
-    ("Fix hyphens and add Regular", ["hyphenation", "regular"]),
+    ("Add a missing Regular", ["regular"]),
     ("Put the terms in order", ["reorder", "groups"]),
 ]
 
 # Old target names that still work.
 RENAMED = {
-    "capitalize-after-hyphen": ["capitalize"],
+    "capitalize": ["normalize"],
+    "capitalize-after-hyphen": ["normalize"],
     "reorder-widths": ["reorder", "widths"],
     "reorder-slopes": ["reorder", "slopes"],
     "reorder-optical": ["reorder", "optical"],
@@ -80,8 +76,8 @@ def _usage() -> str:
     lines += [
         "Run `filenametools <target> -h` for that target's options.",
         "",
-        "Suggested order: check, then cleaner (or the single commands you need), then regular,",
-        "then reorder. Everything outside the first group renames files on disk:",
+        "Suggested order: check, then normalize (or cleaner), then regular, then reorder.",
+        "Everything outside the first group renames files on disk:",
         "preview each one with -n first.",
         "Example: filenametools reorder fonts/ -r -n",
     ]

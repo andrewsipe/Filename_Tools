@@ -15,13 +15,9 @@ No other base/`*Enhanced*` pairs exist in this package. Other scripts are single
 | Script | Role |
 |--------|------|
 | `FontFiles_Cleaner.py` | Unified / workflow cleaner (README “main” tool) |
-| `FNT_Normalizer.py` | Term find-and-replace normalize |
+| `FNT_Normalizer.py` | Spelling and capitals of words (took over `capitalize`) |
 | `FNT_NumberWordConverter.py` | Number words ↔ digits |
-| `FNT_CompoundWordNormalizer.py` | Compound word spacing/casing |
-| `FNT_AbbreviationsExpander.py` | Expand abbreviations |
-| `FNT_StyleNameExpander.py` | Style abbreviation expand |
-| `FNT_CapitalizeAfterHyphen.py` | Cap after hyphen |
-| `FNT_HyphenationConsistency.py` | Hyphen consistency |
+| `abbreviations.py` | The abbreviations `cleaner` expands in its heavier workflows (no command) |
 | `FNT_WordDeduplicator.py` | Duplicate word removal |
 | `FNT_RegularInserterEnhanced.py` | Insert missing Regular (canonical) |
 | `reorder.py` | Standard order in one run, and `--before` / `--after` |
@@ -74,7 +70,6 @@ Enhanced is **not** a strict behavioral superset. Declutter chose Enhanced as th
 
 - `filenametools -h` and the README now group the 17 targets by job, in the order a run usually goes: look first (`check`, `patterns`, `corpus`), the one-go `cleaner`, fix the words, fix hyphens and add Regular, put the terms in order. Names are unchanged, so nothing that calls them breaks.
 - `patterns` and `corpus` read their arguments by hand, so `-h` used to run them on a path called `-h`. The dispatcher now answers `-h` for both. `patterns` reads a *text file of filenames*, not fonts; `corpus` reads fonts.
-- Open (the owner's call, not changed here): `abbreviations` and `styles` both expand abbreviations; `compound` joins and splits in the direction `SemiBold` -> `Semi Bold`, while the house style for names is one word (`Semibold`), and its table has entries that disagree with FontCore's; the docsite is still the starter template.
 
 ## One reorder command (2026-12-23)
 
@@ -83,3 +78,10 @@ Enhanced is **not** a strict behavioral superset. Declutter chose Enhanced as th
 - A named word goes right beside WHERE. A group moves only when it's on the wrong side of something that is in the name.
 - Edited groups reach `reorder` only. A word that is right everywhere goes into FontCore.
 - Not built: groups of your own (`effects: Outline,Shadow`), and moving numbers.
+
+## Fewer word commands (2026-12-23)
+
+- `capitalize` is part of `normalize`. `compound`, `abbreviations`, `styles` and `hyphenation` are gone: the owner found that their word lists caused more problems than they solved, and tests on library names agreed.
+- `normalize` has no list of abbreviations on purpose. It joins real weights only (Semi, Demi, Extra or Ultra with Bold, Black, Light, Thin, Hairline or Heavy).
+- `dedupe-words` is for batches where a site repeats long pieces in every name. It is not an everyday command, and it works on variable fonts too.
+- Next, if wanted: `cleaner` could run `normalize`, `regular` and `reorder` instead of its own copies.

@@ -18,8 +18,7 @@ HOUSE_FORM = [
     "ProbeAlt-Variable", "ProbeWeight-CustomVariableUpright",
 ]
 REWRITERS = [
-    "normalize", "numbers", "compound", "abbreviations", "styles", "capitalize",
-    "hyphenation", "dedupe-words", "regular", "reorder",
+    "normalize", "numbers", "dedupe-words", "regular", "reorder",
 ]
 
 
@@ -83,13 +82,6 @@ def test_check_flags_a_weight_before_variable(tmp_path):
 def test_check_says_the_axes_come_from_the_font(tmp_path):
     out = check_output(tmp_path, "Probe-CondensedVariable")
     assert "fontrenamer" in out
-
-
-def test_compound_fixes_the_slanted_marker_without_the_old_typo(tmp_path):
-    (tmp_path / "Probe-Variableslanted.ttf").touch()
-    run("compound", *(["--no-preview"] if "--no-preview" in run("compound", "-h").stdout else []), tmp_path)
-    assert "Probe-VariableSlanted.ttf" in listing(tmp_path) or "Probe-Variableslanted.ttf" in listing(tmp_path)
-    assert not any("Varaible" in n for n in listing(tmp_path))
 
 
 @pytest.mark.parametrize("workflow", ["safe", "moderate", "aggressive"])

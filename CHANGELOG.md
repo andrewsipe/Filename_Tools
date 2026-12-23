@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.11.0] - 2026-12-23
+
+`pipeline` replaces `cleaner`, and there are fewer commands: 8 instead of 15.
 
 ### Added
 - `pipeline` runs `normalize`, `regular` and `reorder` in a row and renames each file once. The summary says how many names each step changed. It uses your own word lists from `groups`.

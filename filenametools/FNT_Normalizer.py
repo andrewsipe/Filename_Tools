@@ -323,8 +323,8 @@ def normalize_filename(
     )
 
     for find_term, replace_term in sorted_terms:
-        # Case-insensitive search for the term
-        pattern = re.compile(re.escape(find_term), re.IGNORECASE)
+        # Case-insensitive search for the whole term: TypeFaces is not Typeface
+        pattern = re.compile(f"(?i:{re.escape(find_term)})(?![a-z])")
         match = pattern.search(result)
 
         if match:
@@ -340,8 +340,9 @@ def normalize_filename(
 
     # Collapse hyphen-doubling first so Semi--Bold can become Semibold in one compound pass.
     result = normalize_hyphens(result)
-    result = sanitize_modifier_hyphens(result)
-    result = merge_literal_hyphen_compounds(result)
+    if result.count("-") > 1:  # Extra-Black is a family named Extra, and that hyphen is its only one
+        result = sanitize_modifier_hyphens(result)
+        result = merge_literal_hyphen_compounds(result)
 
     # If nothing changed at all, return the original filename
     if not replaced_terms and result == stem:

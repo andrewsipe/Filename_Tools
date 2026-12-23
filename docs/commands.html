@@ -33,19 +33,27 @@
         <code>check</code> lists filenames that need a look: no hyphen, extra hyphens, stray spaces, cut-short words like <code>Cond</code>, and a filename that disagrees with the name records. It changes nothing.
       </li>
       <li><span class="term">Clean up</span>
-        <code>cleaner</code> does the usual clean-up in one pass. It picks how much to change, from light to heavy, unless you set <code>--workflow</code>.
-        Each part can be turned off (<code>--no-reorder-widths</code>, <code>--no-insert-regular</code>…). When a new name is already taken, it adds a number. A name with no hyphen keeps its spaces, so <code>check</code> can flag it.
+        <code>pipeline</code> runs three commands in a row and renames each file once. It shows a preview and asks before it renames.
       </li>
-      <li><span class="term">Add Regular</span><code>regular</code> inserts a missing <code>Regular</code>. It leaves a name alone when it already has a weight, or when it has a slope but no hyphen.</li>
-      <li><span class="term">Put words in order</span><code>reorder</code> moves widths, slopes and optical sizes into place in one run. <code>reorder widths</code>, <code>slopes</code> or <code>optical</code> does one part.</li>
     </ol>
 
-    <h2>Single fixes</h2>
-    <p>When <code>cleaner</code> does more than you want, run only the part you need.</p>
+    <h2>What <code>pipeline</code> runs</h2>
+    <p>To do only one step, run that command.</p>
+    <table>
+      <thead><tr><th>Step</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>1. <code>normalize</code></td><td>Fix the spelling and capitals of words: <code>Semi Bold</code> → <code>Semibold</code>, <code>bold</code> → <code>Bold</code>. <code>-F Condensed</code> also sets a word apart: <code>boldcondensed</code> becomes <code>BoldCondensed</code>.</td></tr>
+        <tr><td>2. <code>regular</code></td><td>Add a missing <code>Regular</code>: <code>Probe-Italic</code> → <code>Probe-RegularItalic</code>. It leaves a name alone when it already has a weight, or when it has spaces or a slope but no hyphen.</td></tr>
+        <tr><td>3. <code>reorder</code></td><td>Move widths, slopes and optical sizes into place: <code>Probe-LightCondensed</code> → <code>Probe-CondensedLight</code>. <code>reorder widths</code>, <code>slopes</code> or <code>optical</code> does one part.</td></tr>
+      </tbody>
+    </table>
+    <p>When a new name is already taken, the file gets a number. A name with no hyphen keeps its spaces, so <code>check</code> can flag it.</p>
+
+    <h2>Special fixes</h2>
+    <p><code>pipeline</code> doesn't run these two. Use them when a batch needs them.</p>
     <table>
       <thead><tr><th>Command</th><th>What it does</th></tr></thead>
       <tbody>
-        <tr><td><code>normalize</code></td><td>Fix the spelling and capitals of words: <code>Semi Bold</code> → <code>Semibold</code>, <code>bold</code> → <code>Bold</code>. <code>-F Condensed</code> also sets a word apart: <code>boldcondensed</code> becomes <code>BoldCondensed</code>.</td></tr>
         <tr><td><code>numbers</code></td><td>Number words to digits (<code>One</code> → <code>1</code>).</td></tr>
         <tr><td><code>dedupe-words</code></td><td>Remove repeated words, for batches where every name repeats them: <code>Probe-Variable-Variable</code> → <code>Probe-Variable</code>, <code>ProbeCondensed-ProbeCondensedItalic</code> → <code>ProbeCondensed-Italic</code>. Preview it first, because some fonts repeat a word on purpose.</td></tr>
       </tbody>

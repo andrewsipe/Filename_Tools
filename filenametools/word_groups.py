@@ -1,7 +1,7 @@
 """The word groups `reorder` knows (weights, widths, slopes, optical), and the `groups` command that shows and edits them.
 
 The built-in words come from FontCore. Edits live in a text file of their own, one per line (`weights + Slim`), and only
-`reorder` reads them: a word that is right for every tool belongs in FontCore.
+`reorder` and `pipeline` read them: a word that is right for every tool belongs in FontCore.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict, List, Sequence, Set, Tuple
 
+import FontCore.core_console_styles as cs
 from FontCore.core_font_style_dictionaries import MODIFIERS, OPTICAL_BASES, SLOPE_BASES, WEIGHT_WORDS, WIDTH_BASES
 
 Groups = Dict[str, Set[str]]
@@ -60,6 +61,14 @@ def load(changes: Sequence[Tuple[str, str, str]] = ()) -> Groups:
     for group, sign, word in changes:
         (groups[group].add if sign == "+" else groups[group].discard)(word)
     return groups
+
+
+def groups_in_use() -> Groups:
+    """The groups with your edits, after saying which lists you changed."""
+    changes = edits()
+    for group in dict.fromkeys(g for g, _, _ in changes):
+        cs.StatusIndicator("info").add_message(f"Using your {group} list (see: filenametools groups {group})").emit()
+    return load(changes)
 
 
 def _save(changes: List[Tuple[str, str, str]]) -> None:

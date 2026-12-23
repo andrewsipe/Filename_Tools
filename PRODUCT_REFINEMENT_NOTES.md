@@ -14,16 +14,15 @@ No other base/`*Enhanced*` pairs exist in this package. Other scripts are single
 
 | Script | Role |
 |--------|------|
-| `FontFiles_Cleaner.py` | Unified / workflow cleaner (README “main” tool) |
+| `pipeline.py` | Runs `normalize`, `regular` and `reorder` in a row, one rename per file |
 | `FNT_Normalizer.py` | Spelling and capitals of words (took over `capitalize`) |
 | `FNT_NumberWordConverter.py` | Number words ↔ digits |
-| `abbreviations.py` | The abbreviations `cleaner` expands in its heavier workflows (no command) |
 | `FNT_WordDeduplicator.py` | Duplicate word removal |
 | `FNT_RegularInserterEnhanced.py` | Insert missing Regular (canonical) |
 | `reorder.py` | Standard order in one run, and `--before` / `--after` |
 | `word_groups.py` | The word groups `reorder` uses, and the `groups` command |
 
-`FontFiles_Cleaner.py` does **not** subprocess the other `FNT_*` scripts (standalone tools, not a plugin host).
+`pipeline.py` calls the functions of the three commands. It has no naming rules of its own.
 
 ## Behavior to revisit — RegularInserter base vs Enhanced
 
@@ -50,7 +49,6 @@ Enhanced is **not** a strict behavioral superset. Declutter chose Enhanced as th
 1. One Regular-inserter with base’s width matrix **or** Enhanced’s minimal list + bare-family behavior.
 2. Whether Compact/Tight / Semi\* widths matter enough to port into Enhanced.
 3. Rename drop `Enhanced`; wire console script; align README (still mentioned base name historically).
-4. `FontFiles_Cleaner` vs discrete `FNT_*` — orchestrate, replace, or keep as parallel entry points.
 
 ## Safe non-archive notes
 
@@ -81,5 +79,5 @@ Enhanced is **not** a strict behavioral superset. Declutter chose Enhanced as th
 - `capitalize` is part of `normalize`. `compound`, `abbreviations`, `styles` and `hyphenation` are gone: the owner found that their word lists caused more problems than they solved, and tests on library names agreed.
 - `normalize` has no list of abbreviations on purpose. It joins real weights only (Semi, Demi, Extra or Ultra with Bold, Black, Light, Thin, Hairline or Heavy).
 - `dedupe-words` is for batches where a site repeats long pieces in every name. It is not an everyday command, and it works on variable fonts too.
-- Next, if wanted: `cleaner` could run `normalize`, `regular` and `reorder` instead of its own copies.
+- `pipeline` replaced `cleaner`, which had its own copies of the steps and picked its lightest level for all 1,595 intake families. `pipeline` has no levels and no switches on purpose: to do one step, run that command. It repeats the three steps until nothing changes, because one step can make work for another.
 - `patterns` and `corpus` (1,357 lines) are gone. They were research reports on which words filenames use and in what order, and FontCore's word lists and `reorder` now hold those answers. If a new batch needs it, a "words I don't recognize" list in `check` would serve better.

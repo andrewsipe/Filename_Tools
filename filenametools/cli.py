@@ -16,7 +16,7 @@ from filenametools import __version__
 # target -> (module, one-line description)
 TARGETS: Dict[str, Tuple[str, str]] = {
     "check": ("FNT_Check", "list filenames that need a look"),
-    "cleaner": ("FontFiles_Cleaner", "the usual clean-up in one pass (light to heavy workflows)"),
+    "pipeline": ("pipeline", "run normalize, regular and reorder in one go"),
     "normalize": ("FNT_Normalizer", "fix the spelling and capitals of words (Semi Bold -> Semibold)"),
     "numbers": ("FNT_NumberWordConverter", "number words to digits (One -> 1)"),
     "dedupe-words": ("FNT_WordDeduplicator", "remove repeated words (Probe-ProbeBold -> Probe-Bold)"),
@@ -29,7 +29,7 @@ TARGETS: Dict[str, Tuple[str, str]] = {
 # The help screen groups the targets by job, in the order a run usually goes. Every target is in exactly one group.
 GROUPS: List[Tuple[str, List[str]]] = [
     ("Look first (changes nothing)", ["check"]),
-    ("Do the usual clean-up in one go", ["cleaner"]),
+    ("Do the whole clean-up in one go", ["pipeline"]),
     (
         "Fix the words",
         ["normalize", "numbers", "dedupe-words"],
@@ -60,10 +60,10 @@ def _usage() -> str:
     lines += [
         "Run `filenametools <target> -h` for that target's options.",
         "",
-        "Suggested order: check, then normalize (or cleaner), then regular, then reorder.",
+        "Suggested order: check, then pipeline. Or run its steps one by one: normalize, regular, reorder.",
         "Every command except check and groups renames files on disk:",
         "preview each one with -n first.",
-        "Example: filenametools reorder fonts/ -r -n",
+        "Example: filenametools pipeline fonts/ -r -n",
     ]
     return "\n".join(lines)
 
@@ -78,6 +78,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
 
     target, *rest = [*RENAMED.get(argv[0], argv[:1]), *argv[1:]]
+    if target == "cleaner":  # not an alias: pipeline renames far more files than a plain cleaner run did
+        print(
+            "filenametools: cleaner is gone. Use pipeline, which runs normalize, regular and reorder. "
+            "It changes more names, so preview it first: filenametools pipeline PATH -r -n",
+            file=sys.stderr,
+        )
+        return 2
     if target not in TARGETS:
         print(f"filenametools: unknown target '{target}'\n", file=sys.stderr)
         print(_usage(), file=sys.stderr)

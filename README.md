@@ -9,8 +9,8 @@ A font collection gathered from many sources ends up with filenames in every sty
 ## What it does
 
 - **Finds the problems first.** `check` lists filenames that need a look, without renaming anything.
-- **Cleans up in one pass.** `cleaner` does the usual fixes together, light or thorough as you choose.
-- **Fixes one thing at a time** when you'd rather: expand `Reg` to `Regular`, turn `Semi Bold` into `Semibold`, `One` into `1`, remove repeated words.
+- **Cleans up in one go.** `pipeline` runs `normalize`, `regular` and `reorder` in a row and renames each file once.
+- **Fixes one thing at a time** when you'd rather: turn `Semi Bold` into `Semibold`, `One` into `1`, remove repeated words.
 - **Puts words in order**, so widths, weights and slopes always sit in the same place.
 - **Leaves variable fonts alone.** Their filenames follow their own form, which [FileRenamer](https://github.com/andrewsipe/FileRenamer) sets.
 
@@ -30,11 +30,11 @@ Every command except `check` and `groups` renames files, with no backup. Work on
 
 ```bash
 filenametools check -r fonts/           # what needs a look; renames nothing
-filenametools cleaner -n -r fonts/      # preview the clean-up
-filenametools cleaner -r fonts/         # do it
+filenametools pipeline -n -r fonts/     # preview the clean-up
+filenametools pipeline -r fonts/        # preview, ask, then rename
 ```
 
-A good order: `check`, then `normalize` (or `cleaner`), then `regular`, then `reorder`.
+A good order: `check`, then `pipeline`. Or run its steps one by one: `normalize`, `regular`, `reorder`.
 
 ## Part of a set of font tools
 
@@ -58,13 +58,13 @@ The [run order](https://andrewsipe.github.io/FontCore/run-order.html) page expla
 | Command | What it does |
 |---|---|
 | `check` | Lists filenames that need a look: no hyphen, extra hyphens, stray spaces, cut-short words like `Cond`, a filename that disagrees with the font's names |
-| `cleaner` | The usual clean-up in one pass |
+| `pipeline` | Runs `normalize`, `regular` and `reorder` in one go: `Probe-italic Condensed` → `Probe-CondensedRegularItalic` |
 | `normalize` | Fixes the spelling and capitals of words: `Semi Bold` → `Semibold`, `bold` → `Bold`. `-F Condensed` also sets a word apart: `boldcondensed` → `BoldCondensed` |
 | `numbers` | Number words to digits (`One` → `1`; needs `word2number`) |
 | `dedupe-words` | Removes repeated words, for batches where every name repeats them: `ProbeCondensed-ProbeCondensedItalic` → `ProbeCondensed-Italic` |
 | `regular` | Adds a missing `Regular` |
 | `reorder` | Puts widths, slopes and optical sizes in place, or moves the words you name |
-| `groups` | Shows and changes the word lists that `reorder` uses |
+| `groups` | Shows and changes the word lists that `reorder` and `pipeline` use |
 
 ### Moving words with `reorder`
 

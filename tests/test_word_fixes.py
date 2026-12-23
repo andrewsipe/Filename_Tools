@@ -33,6 +33,10 @@ def _normalize(stem, **options):
         ("Probe-18ptBold", "Probe-18ptBold"),
         ("probeSans-Bold", "probeSans-Bold"),  # a family with capitals of its own
         ("AB_ProbeSans-Bold", "AB_ProbeSans-Bold"),
+        ("Extra-Black", "Extra-Black"),  # a family named Extra: its only hyphen stays
+        ("Probe-Extra-Black", "Probe-Extrablack"),
+        ("ProbeTypeface-Bold", "Probe-Bold"),
+        ("ProbeTypeFaces-Bold", "ProbeTypeFaces-Bold"),
         ("ab_probe-bold", "Ab_Probe-Bold"),
         # no hyphen: the spaces are all that shows where the family ends
         ("Probe Bold Italic", "Probe Bold Italic"),
@@ -89,6 +93,10 @@ def test_dedupe_words(stem, expected):
         ("ProbeItalic", "ProbeItalic"),
         ("Probe", "Probe-Regular"),
         ("ProbeCondensed", "ProbeCondensed-Regular"),
+        ("Probe Sans Outline", "Probe Sans Outline"),  # Outline may be the style
+        ("Probe-ExtraCondensed", "Probe-ExtraCondensedRegular"),
+        ("Probe-XXWideItalic", "Probe-XXWideRegularItalic"),
+        ("Probe-Condensedish", "Probe-Condensedish"),
     ],
 )
 def test_regular_adds_no_second_weight(stem, expected):

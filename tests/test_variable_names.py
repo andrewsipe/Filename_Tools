@@ -18,7 +18,7 @@ HOUSE_FORM = [
     "ProbeAlt-Variable", "ProbeWeight-CustomVariableUpright",
 ]
 REWRITERS = [
-    "normalize", "numbers", "dedupe-words", "regular", "reorder",
+    "pipeline", "normalize", "numbers", "dedupe-words", "regular", "reorder",
 ]
 
 
@@ -82,12 +82,3 @@ def test_check_flags_a_weight_before_variable(tmp_path):
 def test_check_says_the_axes_come_from_the_font(tmp_path):
     out = check_output(tmp_path, "Probe-CondensedVariable")
     assert "fontrenamer" in out
-
-
-@pytest.mark.parametrize("workflow", ["safe", "moderate", "aggressive"])
-def test_the_cleaner_leaves_house_form_variable_names_alone(workflow):
-    from filenametools.FontFiles_Cleaner import process_filename
-
-    for stem in HOUSE_FORM:
-        name, changed, steps = process_filename(f"{stem}.ttf", workflow)
-        assert (name, changed, steps) == (f"{stem}.ttf", False, [])

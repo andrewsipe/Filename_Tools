@@ -2,22 +2,28 @@
 
 ## [Unreleased]
 
+### Added
+- `pipeline` runs `normalize`, `regular` and `reorder` in a row and renames each file once. The summary says how many names each step changed. It uses your own word lists from `groups`.
+
 ### Changed
 - `capitalize` is now part of `normalize`, with its options `-F` and `-t`. The old names still work and run `normalize`. It shows a preview and asks before it renames, unless you add `--no-preview`.
 - `normalize` starts every word in the style with a capital, and every word in a family name that has no capitals at all. A family's own capitals stay (`probeSans`), and so does a letter after a digit (`18ptBold`).
-- `normalize` and `cleaner` keep underscores. A vendor prefix such as `AB_Probe` is part of the family name.
+- `normalize` keeps underscores. A vendor prefix such as `AB_Probe` is part of the family name.
 - `normalize` keeps the spaces in a name with no hyphen, because they are all that shows where the family ends. `check` flags these names.
 - `normalize` no longer adds `Regular` after `Pro` or `Std`. That is the job of `regular`.
 - `dedupe-words` works on variable fonts, and removes a repeated start: `Probe-Variable-Variable` becomes `Probe-Variable`, and `ProbeCondensed-ProbeCondensedItalic` becomes `ProbeCondensed-Italic`. It leaves a name alone when that would remove the whole style.
 
 ### Fixed
-- `regular` no longer adds a second weight to a name with several hyphens. `Probe-Light-Italic` became `Probe-Light-RegularItalic`. It also leaves a name such as `Probe Italic` alone, where it used to write `Probe Italic-Regular`.
+- `regular` no longer adds a second weight to a name with several hyphens. `Probe-Light-Italic` became `Probe-Light-RegularItalic`. It also leaves a name such as `Probe Italic` alone, where it used to write `Probe Italic-Regular`. Any other name with spaces and no hyphen stays as it is too.
+- `regular` knows compound widths. `Probe-ExtraCondensed` becomes `Probe-ExtraCondensedRegular`.
 - `numbers` no longer reads Point as zero. `Probe-12Point` became `Probe-120`.
 - `normalize` joins only real weights. `ExtraTall` became `Extratall`, and `NeutralItalic` became `Neutralitalic`.
+- `normalize` keeps the only hyphen in a name. `Extra-Black` became `Extrablack`. It also leaves `TypeFaces` alone, where it used to leave a stray `s`.
 - `dedupe-words` compares whole pieces. `X37_X51` became `X37_51`.
 
 ### Removed
-- `compound`, `abbreviations`, `styles` and `hyphenation`. `normalize` does the useful part of `compound`, and `reorder` moves a width out of the family name. `cleaner` still expands abbreviations in its heavier workflows.
+- `cleaner`. Use `pipeline`. A plain `cleaner` run nearly always picked its lightest workflow, so `pipeline` changes many more names. Preview it first. It does not expand abbreviations, and `check` lists the cut-short ones.
+- `compound`, `abbreviations`, `styles` and `hyphenation`. `normalize` does the useful part of `compound`, and `reorder` moves a width out of the family name.
 - `patterns` and `corpus`. They reported which words the filenames use and in what order. `check` lists the names that need a look.
 - The options `-e` and `-w` of `capitalize`. Use `-F` with the width instead of `-w`.
 

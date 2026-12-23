@@ -53,12 +53,14 @@ def test_normalize_skips_a_taken_name(tmp_path):
     assert (tmp_path / "Probe-Semibold.otf").read_bytes() == b"B"
 
 
-@pytest.mark.parametrize("command", [("cleaner",), ("normalize", "--no-preview")])
+@pytest.mark.parametrize("command", [("pipeline", "--no-preview"), ("normalize", "--no-preview")])
 def test_the_gaps_stay_when_there_is_no_hyphen(tmp_path, command):
     (tmp_path / "Probe Semi Bold Italic.otf").write_bytes(b"")
     (tmp_path / "AB_Probe sans-italic.otf").write_bytes(b"")
     _run(*command, str(tmp_path))
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["AB_ProbeSans-Italic.otf", "Probe Semi Bold Italic.otf"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        f"AB_ProbeSans-{'Regular' if command[0] == 'pipeline' else ''}Italic.otf", "Probe Semi Bold Italic.otf",
+    ]
 
 
 @pytest.mark.parametrize("old_name", ["capitalize", "capitalize-after-hyphen"])

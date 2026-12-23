@@ -32,7 +32,7 @@ import FontCore.core_console_styles as cs
 from filenametools.renaming import iter_target_files, taken, unique_destination
 from filenametools.reorder import find
 from filenametools.variable_names import is_variable_filename
-from filenametools.word_groups import builtin
+from filenametools.word_groups import builtin, group_pattern
 import FontCore.core_font_style_dictionaries as _core
 
 
@@ -61,7 +61,7 @@ CORE_WEIGHT_TERMS: Set[str] = {
 # Slope terms: FontCore's list, plus Smallcap (this command treats a small-caps cut like a slope: it sits after the weight)
 SLOPE_TERMS: Set[str] = set(_core.SLOPE_BASES) | {"Smallcap"}
 
-# Width terms: FontCore's list, plus Expand (modifiers like Semi/Extra are handled automatically)
+# Width terms: FontCore's list, plus Expand (extract_width_prefix also takes Semi, Extra, X and so on in front)
 WIDTH_TERMS: Set[str] = set(_core.WIDTH_BASES) | {"Expand"}
 
 
@@ -97,21 +97,9 @@ def contains_core_weight(text: str) -> bool:
 
 
 def extract_width_prefix(style_part: str) -> Tuple[str, str]:
-    """
-    Extract width prefix if present at the start.
-    Returns (width_prefix, remainder).
-    """
-    if not style_part:
-        return "", ""
-
-    # Sort by length to match longest first (e.g., "ExtraCondensed" before "Condensed")
-    sorted_widths = sorted(WIDTH_TERMS, key=len, reverse=True)
-
-    for width in sorted_widths:
-        if style_part.startswith(width):
-            return width, style_part[len(width) :]
-
-    return "", style_part
+    """(width, the rest) when the style starts with a width, compound ones such as ExtraCondensed included."""
+    m = group_pattern(tuple(sorted(WIDTH_TERMS))).match(style_part)
+    return (m[0], style_part[m.end() :]) if m else ("", style_part)
 
 
 def extract_slope_prefix(text: str) -> Tuple[str, str]:
@@ -231,8 +219,8 @@ def build_new_filename(original_name: str) -> Tuple[str, bool, str]:
         # e.g., "EdsMarketBoldScript" - don't add Regular to family names!
         if contains_core_weight(stem):
             return original_name, False, "weight_in_family_name"
-        if any(f.kind == "slopes" for f in find(stem, builtin())):
-            return original_name, False, "slope_without_hyphen"  # Probe Italic: where the family ends is a guess
+        if " " in stem or any(f.kind == "slopes" for f in find(stem, builtin())):
+            return original_name, False, "no_hyphen"  # Probe Sans Outline: where the family ends is a guess
         # No hyphen and no weight: entire stem is family, style is empty
         family_part, style_part = stem, ""
 

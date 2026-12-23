@@ -52,7 +52,7 @@ def test_unknown_target_fails():
     assert "unknown target" in result.stderr
 
 
-@pytest.mark.parametrize("target", ["normalize", "reorder", "cleaner"])
+@pytest.mark.parametrize("target", ["normalize", "reorder", "pipeline"])
 def test_help_names_the_command(target):
     out = _cli(target, "-h").stdout
     assert f"filenametools {target}" in out

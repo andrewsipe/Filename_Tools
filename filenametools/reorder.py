@@ -8,11 +8,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Collection, List, NamedTuple, Sequence, Tuple
 
-import FontCore.core_console_styles as cs
-
-from filenametools.renaming import iter_target_files, taken, unique_destination
+from filenametools.renaming import add_options, iter_target_files, rename_all
 from filenametools.variable_names import is_variable_filename
-from filenametools.word_groups import MODIFIER, Groups, builtin, edits, group_pattern, load
+from filenametools.word_groups import MODIFIER, Groups, builtin, group_pattern, groups_in_use
 
 STANDARD = ("widths", "slopes", "optical")  # the groups with a place of their own
 _ENDING = re.compile(r"(\.[^-]*|~\d+| copy| ?\(\d+\)| \d+|#\d+)$", re.IGNORECASE)  # copy marks and .v2 stay last
@@ -181,14 +179,7 @@ examples:
     side = parser.add_mutually_exclusive_group()
     side.add_argument("--before", metavar="WHERE", help="move WHAT to just before WHERE")
     side.add_argument("--after", metavar="WHERE", help="move WHAT to just after WHERE")
-    parser.add_argument("-r", "--recursive", action="store_true", help="include subfolders")
-    parser.add_argument("-n", "--dry-run", action="store_true", help="preview only; change nothing")
-    parser.add_argument("--no-preview", action="store_true", help="skip the preview and start right away")
-    parser.add_argument(
-        "--conflict", choices=("skip", "unique"), default="unique",
-        help="when the new name is already taken: skip the file or add a number (unique) (default: unique)",
-    )
-    parser.add_argument("-v", "--verbose", action="store_true", help="also list the names that were left alone, and why")
+    add_options(parser)
     return parser, parser.parse_intermixed_args(argv)
 
 
@@ -212,12 +203,7 @@ def main(argv: Sequence[str]) -> int:
             hint = "" if where else "To move a word, add --before or --after. "
             parser.error(f"'{path}' isn't a file or folder. Nothing was renamed. {hint}A word with a space needs quotes around it")
 
-    changes = edits()
-    groups = load(changes)
-    for group in groups:
-        if any(g == group for g, _, _ in changes):
-            cs.StatusIndicator("info").add_message(f"Using your {group} list (see: filenametools groups {group})").emit()
-
+    groups = groups_in_use()
     plan, left, total = [], [], 0
     for root in paths:
         for path in iter_target_files(Path(root), args.recursive):
@@ -230,41 +216,4 @@ def main(argv: Sequence[str]) -> int:
             if why:
                 left.append((path, why))
 
-    preview = args.dry_run or not args.no_preview
-    if preview:
-        for path, new in plan:
-            cs.StatusIndicator("updated", dry_run=True).add_values(old_value=path.name, new_value=new.name).emit()
-    if plan and not args.dry_run and not args.no_preview:
-        count = "1 font" if len(plan) == 1 else f"{len(plan)} fonts"
-        if not cs.prompt_confirm(f"{count} will be renamed", action_prompt=f"Rename {count}?", default=True):
-            cs.StatusIndicator("info").add_message("Nothing was renamed").emit()
-            return 0
-
-    renamed, problems = 0, 0
-    for path, new in plan:
-        if args.dry_run:
-            renamed += 1
-            continue
-        if taken(new, path):
-            if args.conflict == "skip":
-                cs.StatusIndicator("warning").add_file(path.name).with_explanation(f"{new.name} exists, so it's skipped").emit()
-                continue
-            new = unique_destination(new)
-        try:
-            path.rename(new)
-        except OSError as exc:
-            problems += 1
-            cs.StatusIndicator("error").add_file(path.name).with_explanation(f"couldn't be renamed: {exc}").emit()
-            continue
-        renamed += 1
-        if not preview:
-            cs.StatusIndicator("updated").add_values(old_value=path.name, new_value=new.name).emit()
-
-    if args.verbose:
-        for path, why in left:
-            cs.StatusIndicator("unchanged").add_message(f"{path.name}: {why}").emit()
-    notes = [f"{sum(w == why for _, w in left)} left alone: {why}" for why in dict.fromkeys(w for _, w in left)]
-    cs.fmt_processing_summary(
-        dry_run=args.dry_run, updated=renamed, unchanged=total - renamed - problems, errors=problems, additional_info=notes,
-    )
-    return 1 if problems else 0
+    return rename_all(args, plan, total, left)

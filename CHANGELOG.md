@@ -24,6 +24,8 @@
 - A number stays with the word you move: `Alt4` is no longer split into `4` and `Alt`.
 - A copy mark such as `~1` or ` (1)` stays at the end.
 
+- `cleaner` no longer guesses what a short piece of a name means. With `--workflow heavy`, `aggressive` or `balanced`, `Probe-R250` could become `Probe-Roman250` on one run and `Probe-Round250` on the next, and `Post-Bold` became `Poster-Bold`. It now expands only the abbreviations that the `abbreviations` command knows, and never in the family name. It also expands joined ones now, so `Probe-BdIt` becomes `Probe-BoldItalic`. A run without `--workflow` never did this step and is unchanged.
+
 ### Removed
 - `reorder replace`. Use `reorder WORD --after hyphen`.
 - The options `-ma` and `-mb` (use `--before` and `--after`), `--add-width`, `--add-slope` and `--add-optical` (use `groups`, or name the words), `-F` on `reorder`, and `--move-ahead-number`, `--move-behind-number`, `--do-not-move` and `--leading-zero`.

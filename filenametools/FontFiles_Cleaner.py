@@ -18,6 +18,7 @@ import unicodedata
 from pathlib import Path
 from typing import List, Set, Tuple, Dict, Optional
 
+from filenametools.FNT_AbbreviationsExpander import build_new_filename as expand_listed
 from filenametools.renaming import taken, unique_destination
 from filenametools.reorder import arrange
 from filenametools.variable_names import is_variable_filename
@@ -105,41 +106,6 @@ def is_optical_term(token: str) -> bool:
     return token in ALL_OPTICAL_TERMS
 
 
-def find_truncation_match(abbrev: str, context: str = "") -> Optional[str]:
-    """
-    Find full word that abbrev truncates, return best match.
-
-    Uses pattern matching against STYLE_WORDS to find candidates.
-    Returns shortest match (most conservative) to avoid over-expansion.
-    """
-    if not abbrev or not abbrev[0].isalpha():
-        return None
-
-    # Skip if already a complete word
-    if abbrev in STYLE_WORDS:
-        return None
-
-    # Find candidates that start with this abbreviation
-    candidates = [
-        word
-        for word in STYLE_WORDS
-        if word.lower().startswith(abbrev.lower()) and len(abbrev) < len(word)
-    ]
-
-    if not candidates:
-        return None
-
-    # Get shortest match (most conservative)
-    best_match = min(candidates, key=len)
-
-    # Safety check: avoid double-expansion (e.g., "Medium" → "Mediumium")
-    remainder = best_match[len(abbrev) :].lower()
-    if remainder and remainder in context.lower():
-        return None
-
-    return best_match
-
-
 def is_modifier_compound(token: str) -> bool:
     """Check if token is a modifier compound (SemiBold, ExtraLight, etc.)."""
     if not token or len(token) < 6:  # Minimum: "Semi" + "Bold"
@@ -217,32 +183,14 @@ def _tokenize(text: str) -> List[str]:
 
 def expand_abbreviations(filename: str) -> Tuple[str, bool]:
     """
-    Expand abbreviated terms using pattern matching.
+    Expand the abbreviations that the `abbreviations` command lists, in the style part only.
 
-    Uses find_truncation_match() for smart expansion.
-    Avoids double-expansion (Med + ium = Medium, not Mediumium).
+    A family name can look like an abbreviation (SampleLT is not SampleLight), so it is left alone.
     """
     stem, suffixes = _split_stem_and_suffixes(filename)
-    tokens = _tokenize(stem)
-
-    new_tokens = []
-    changed = False
-
-    for token in tokens:
-        if not token or not token[0].isalpha():
-            new_tokens.append(token)
-            continue
-
-        # Try to find expansion
-        expansion = find_truncation_match(token, stem)
-        if expansion:
-            new_tokens.append(expansion)
-            changed = True
-        else:
-            new_tokens.append(token)
-
-    new_stem = "".join(new_tokens)
-    return f"{new_stem}{suffixes}", changed
+    family, hyphen, style = stem.partition("-")
+    new_filename = f"{family}{hyphen}{expand_listed(style)[0]}{suffixes}"
+    return new_filename, new_filename != filename
 
 
 def normalize_delimiters(filename: str) -> Tuple[str, bool]:

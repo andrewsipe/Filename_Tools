@@ -26,10 +26,8 @@ TARGETS: Dict[str, Tuple[str, str]] = {
     "hyphenation": ("FNT_HyphenationConsistency", "put hyphens in a consistent place"),
     "dedupe-words": ("FNT_WordDeduplicator", "remove duplicate words"),
     "regular": ("FNT_RegularInserterEnhanced", "insert a missing Regular"),
-    "reorder-widths": ("FNT_ReorderWidths", "reorder width terms"),
-    "reorder-slopes": ("FNT_ReorderSlopes", "reorder slope terms"),
-    "reorder-optical": ("FNT_ReorderOpticalSizes", "reorder optical-size terms"),
-    "reorder-replace": ("FNT_ReorderFind-n-Replace", "move words you name to just after the hyphen (-F WORD)"),
+    "reorder": ("reorder", "put words in order, or move them (--before, --after)"),
+    "groups": ("word_groups", "see or change the word lists that reorder uses"),
     "patterns": ("FNT_PatternAnalyzer", "find the naming patterns in a list of filenames"),
     "corpus": ("FNT_CorpusPatternAnalyzer", "report which words and word pairs the filenames use"),
 }
@@ -44,15 +42,16 @@ GROUPS: List[Tuple[str, List[str]]] = [
         ["normalize", "compound", "abbreviations", "styles", "numbers", "dedupe-words", "capitalize"],
     ),
     ("Fix hyphens and add Regular", ["hyphenation", "regular"]),
-    ("Put the terms in order", ["reorder", "reorder-widths", "reorder-slopes", "reorder-optical", "reorder-replace"]),
+    ("Put the terms in order", ["reorder", "groups"]),
 ]
 
-# `filenametools reorder <family> ...` is the same as `filenametools reorder-<family> ...`; the old names stay.
 # Old target names that still work.
-RENAMED = {"capitalize-after-hyphen": "capitalize"}
-
-REORDER_FAMILIES = ("widths", "slopes", "optical", "replace")
-REORDER_DESCRIPTION = "move terms into place: reorder widths | slopes | optical | replace"
+RENAMED = {
+    "capitalize-after-hyphen": ["capitalize"],
+    "reorder-widths": ["reorder", "widths"],
+    "reorder-slopes": ["reorder", "slopes"],
+    "reorder-optical": ["reorder", "optical"],
+}
 
 # Two targets read their arguments by hand and have no -h of their own; the dispatcher answers for them.
 OWN_HELP: Dict[str, str] = {
@@ -75,16 +74,16 @@ def _usage() -> str:
     for title, targets in GROUPS:
         lines.append(f"{title}:")
         lines += [
-            f"  {name:<{width}}  {REORDER_DESCRIPTION if name == 'reorder' else TARGETS[name][1]}" for name in targets
+            f"  {name:<{width}}  {TARGETS[name][1]}" for name in targets
         ]
         lines.append("")
     lines += [
         "Run `filenametools <target> -h` for that target's options.",
         "",
         "Suggested order: check, then cleaner (or the single commands you need), then regular,",
-        "then the reorder commands. Everything outside the first group renames files on disk:",
+        "then reorder. Everything outside the first group renames files on disk:",
         "preview each one with -n first.",
-        "Example: filenametools reorder-widths fonts/ -r -n",
+        "Example: filenametools reorder fonts/ -r -n",
     ]
     return "\n".join(lines)
 
@@ -98,17 +97,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"filenametools {__version__}")
         return 0
 
-    target, rest = RENAMED.get(argv[0], argv[0]), argv[1:]
-    if target == "reorder":
-        if not rest or rest[0] not in REORDER_FAMILIES:
-            given = f" '{rest[0]}'" if rest else ""
-            print(
-                f"filenametools reorder: give one of {', '.join(REORDER_FAMILIES)}{given and ' (not' + given + ')'}\n"
-                "Example: filenametools reorder widths fonts/ -r -n",
-                file=sys.stderr,
-            )
-            return 2
-        target, rest = f"reorder-{rest[0]}", rest[1:]
+    target, *rest = [*RENAMED.get(argv[0], argv[:1]), *argv[1:]]
     if target not in TARGETS:
         print(f"filenametools: unknown target '{target}'\n", file=sys.stderr)
         print(_usage(), file=sys.stderr)

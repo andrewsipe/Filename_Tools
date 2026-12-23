@@ -19,7 +19,9 @@ from pathlib import Path
 from typing import List, Set, Tuple, Dict, Optional
 
 from filenametools.renaming import taken, unique_destination
+from filenametools.reorder import arrange
 from filenametools.variable_names import is_variable_filename
+from filenametools.word_groups import builtin
 
 # Import our dictionaries
 try:
@@ -418,160 +420,20 @@ def _add_right_hyphen(text: str, term: str) -> str:
     return text
 
 
-def reorder_widths(filename: str) -> Tuple[str, bool]:
-    """
-    Move width terms to start of style part (after hyphen).
-
-    Sample-BoldCondensed.ttf → Sample-CondensedBold.ttf
-    """
+def _arrange(filename: str, part: str) -> Tuple[str, bool]:
     stem, suffixes = _split_stem_and_suffixes(filename)
-
-    if "-" not in stem:
-        return filename, False
-
-    family, style = stem.rsplit("-", 1)
-
-    # Handle empty style part
-    if not style or not style.strip():
-        return filename, False
-
-    # Extract width terms from style part
-    width_matches = _extract_width_terms(style)
-
-    if not width_matches:
-        return filename, False
-
-    # Extract width terms in order
-    widths = [term for _, _, term in width_matches]
-
-    # Build remaining text
-    remaining_parts = []
-    last_pos = 0
-
-    for start, end, _ in width_matches:
-        if start > last_pos:
-            remaining_parts.append(style[last_pos:start])
-        last_pos = end
-
-    if last_pos < len(style):
-        remaining_parts.append(style[last_pos:])
-
-    remaining = "".join(remaining_parts)
-
-    # Rebuild: widths first, then remaining
-    new_style = "".join(widths) + remaining
-    new_stem = f"{family}-{new_style}"
-    new_filename = f"{new_stem}{suffixes}"
-
+    new_filename = f"{arrange(stem, builtin(), [part])[0]}{suffixes}"
     return new_filename, new_filename != filename
 
 
-def _extract_width_terms(text: str) -> List[Tuple[int, int, str]]:
-    """Extract all width terms from text, returning (start, end, term) tuples."""
-    matches = []
-    claimed_ranges = []
-
-    # Sort by length (longest first) for proper matching
-    sorted_terms = sorted(ALL_WIDTH_TERMS, key=len, reverse=True)
-
-    for term in sorted_terms:
-        pos = 0
-        while (idx := text.find(term, pos)) != -1:
-            end = idx + len(term)
-
-            # Check for overlap
-            overlaps = any(
-                not (end <= start or idx >= claimed_end)
-                for start, claimed_end in claimed_ranges
-            )
-
-            if not overlaps:
-                matches.append((idx, end, term))
-                claimed_ranges.append((idx, end))
-
-            pos = idx + 1
-
-    return sorted(matches, key=lambda x: x[0])
+def reorder_widths(filename: str) -> Tuple[str, bool]:
+    """Move width terms to the start of the style part: Sample-BoldCondensed.ttf → Sample-CondensedBold.ttf"""
+    return _arrange(filename, "widths")
 
 
 def reorder_optical_sizes(filename: str) -> Tuple[str, bool]:
-    """
-    Move optical size terms from style part to end of family part.
-
-    Sample-BoldDisplay.ttf → SampleDisplay-Bold.ttf
-    """
-    stem, suffixes = _split_stem_and_suffixes(filename)
-
-    if "-" not in stem:
-        return filename, False
-
-    family, style = stem.rsplit("-", 1)
-
-    # Handle empty style part
-    if not style or not style.strip():
-        return filename, False
-
-    # Extract optical size terms from style
-    optical_matches = _extract_optical_terms(style)
-
-    if not optical_matches:
-        return filename, False
-
-    # Extract optical terms in order
-    opticals = [term for _, _, term in optical_matches]
-
-    # Build remaining style
-    remaining_parts = []
-    last_pos = 0
-
-    for start, end, _ in optical_matches:
-        if start > last_pos:
-            remaining_parts.append(style[last_pos:start])
-        last_pos = end
-
-    if last_pos < len(style):
-        remaining_parts.append(style[last_pos:])
-
-    remaining_style = "".join(remaining_parts)
-
-    # Rebuild: family + optical, then style (if any)
-    new_family = family + "".join(opticals)
-
-    if remaining_style:
-        new_stem = f"{new_family}-{remaining_style}"
-    else:
-        new_stem = new_family
-
-    new_filename = f"{new_stem}{suffixes}"
-    return new_filename, new_filename != filename
-
-
-def _extract_optical_terms(text: str) -> List[Tuple[int, int, str]]:
-    """Extract all optical size terms from text, returning (start, end, term) tuples."""
-    matches = []
-    claimed_ranges = []
-
-    # Sort by length (longest first) for proper matching
-    sorted_terms = sorted(ALL_OPTICAL_TERMS, key=len, reverse=True)
-
-    for term in sorted_terms:
-        pos = 0
-        while (idx := text.find(term, pos)) != -1:
-            end = idx + len(term)
-
-            # Check for overlap
-            overlaps = any(
-                not (end <= start or idx >= claimed_end)
-                for start, claimed_end in claimed_ranges
-            )
-
-            if not overlaps:
-                matches.append((idx, end, term))
-                claimed_ranges.append((idx, end))
-
-            pos = idx + 1
-
-    return sorted(matches, key=lambda x: x[0])
+    """Move optical size terms to the end of the family part: Sample-BoldDisplay.ttf → SampleDisplay-Bold.ttf"""
+    return _arrange(filename, "optical")
 
 
 def insert_regular_weight(filename: str) -> Tuple[str, bool]:
@@ -919,19 +781,9 @@ def analyze_filename(filename: str) -> Dict:
     # Check for lowercase after delimiters
     has_lowercase = bool(re.search(r"[-_][a-z]", stem))
 
-    # Check for misplaced width terms (in style part after hyphen)
-    has_misplaced_widths = False
-    if "-" in stem:
-        family, style = stem.rsplit("-", 1)
-        width_matches = _extract_width_terms(style)
-        has_misplaced_widths = len(width_matches) > 0
-
-    # Check for misplaced optical terms (in style part after hyphen)
-    has_misplaced_optical = False
-    if "-" in stem:
-        family, style = stem.rsplit("-", 1)
-        optical_matches = _extract_optical_terms(style)
-        has_misplaced_optical = len(optical_matches) > 0
+    # Check for misplaced width and optical terms
+    has_misplaced_widths = reorder_widths(filename)[1]
+    has_misplaced_optical = reorder_optical_sizes(filename)[1]
 
     # Check for duplicate words
     has_duplicates = _has_duplicate_words(stem)

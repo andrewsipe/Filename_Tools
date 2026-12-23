@@ -11,7 +11,7 @@ import pytest
 from filenametools.cli import TARGETS
 
 ROOT = Path(__file__).resolve().parents[1]
-LOOK_ONLY = {"check", "patterns", "corpus"}
+LOOK_ONLY = {"check", "patterns", "corpus", "groups"}
 NOT_FONTS = ["photo-reg.jpg", "my-notes.txt", "Invoice (1).pdf", "list-Bold Bold.txt", "memo-One.doc", "deck-Semi Bold.key"]
 
 
@@ -22,7 +22,7 @@ def _run(*args: str) -> subprocess.CompletedProcess:
     )
 
 
-@pytest.mark.parametrize("target", sorted(set(TARGETS) - LOOK_ONLY - {"reorder-replace"}))
+@pytest.mark.parametrize("target", sorted(set(TARGETS) - LOOK_ONLY))
 def test_other_files_are_left_alone(tmp_path, target):
     for name in NOT_FONTS:
         (tmp_path / name).write_bytes(b"")

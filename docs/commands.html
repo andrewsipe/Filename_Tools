@@ -38,7 +38,7 @@
         Each part can be turned off (<code>--no-reorder-widths</code>, <code>--no-insert-regular</code>…). When a new name is already taken, it adds a number. A name with no hyphen keeps its spaces, so <code>check</code> can flag it.
       </li>
       <li><span class="term">Add Regular</span><code>regular</code> inserts a missing <code>Regular</code>.</li>
-      <li><span class="term">Put terms in order</span><code>reorder widths</code>, <code>reorder slopes</code> and <code>reorder optical</code> move those words into place; <code>reorder replace -F WORD</code> moves words you name to just after the hyphen. The older names (<code>reorder-widths</code>…) still work.</li>
+      <li><span class="term">Put words in order</span><code>reorder</code> moves widths, slopes and optical sizes into place in one run. <code>reorder widths</code>, <code>slopes</code> or <code>optical</code> does one part.</li>
     </ol>
 
     <h2>Single fixes</h2>
@@ -56,6 +56,29 @@
         <tr><td><code>hyphenation</code></td><td>Put the hyphen in a consistent place.</td></tr>
       </tbody>
     </table>
+
+    <h2>Moving words</h2>
+    <p>On its own, <code>reorder</code> writes <code>Family[Optical]-[Width][the rest][Slope]</code>. An optical size is a word like <code>Display</code> or <code>Text</code>, for the size a font is drawn for.</p>
+    <p>To move other words, say what moves and where: <code>reorder WHAT --before WHERE</code> or <code>reorder WHAT --after WHERE</code>. WHAT moves. WHERE stays.</p>
+    <table>
+      <thead><tr><th>Command</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>reorder Alt --after weights</code></td><td><code>Probe-AltBold</code> → <code>Probe-BoldAlt</code></td></tr>
+        <tr><td><code>reorder Minus,Plus --before slopes</code></td><td><code>Probe-MinusBoldItalic</code> → <code>Probe-BoldMinusItalic</code></td></tr>
+        <tr><td><code>reorder weights:Fett --after widths</code></td><td><code>Probe-FettWide</code> → <code>Probe-WideFett</code></td></tr>
+        <tr><td><code>reorder Large --before hyphen</code></td><td><code>Probe-LargeBold</code> → <code>ProbeLarge-Bold</code></td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>WHAT and WHERE can be a group (<code>weights</code>, <code>widths</code>, <code>slopes</code>, <code>optical</code>), your own words, or both. WHERE can also be <code>hyphen</code>.</li>
+      <li>A word you name goes right beside WHERE. A whole group moves only when it's on the wrong side.</li>
+      <li>If a name has no width or slope, a word you name goes where one would be. If it has no weight, the name is left alone.</li>
+      <li>Your own words must match the capitals in the filename. A word with a space needs quotes: <code>"weights:Super black"</code>.</li>
+      <li>A name with no hyphen or more than one is left alone and counted.</li>
+    </ul>
+
+    <h2>Word groups</h2>
+    <p><code>groups</code> lists the groups, and <code>groups weights</code> shows the words in one. <code>groups weights --add Slim,Fett</code> adds words, <code>--remove Normal</code> takes one out, and <code>--reset</code> goes back to the built-in list. Your changes are saved in <code>~/.config/filenametools/groups.txt</code>, and only <code>reorder</code> uses them.</p>
 
     <h2>Words and compounds</h2>
     <p>Weight compounds are one word (<code>Semibold</code>, <code>Extralight</code>); width compounds are joined and keep their capitals (<code>SemiCondensed</code>). The full rules are on FontCore's <a href="https://andrewsipe.github.io/FontCore/naming-rules.html">naming rules</a> page.</p>

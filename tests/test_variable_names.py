@@ -19,7 +19,7 @@ HOUSE_FORM = [
 ]
 REWRITERS = [
     "normalize", "numbers", "compound", "abbreviations", "styles", "capitalize",
-    "hyphenation", "dedupe-words", "regular", "reorder-widths", "reorder-slopes", "reorder-optical",
+    "hyphenation", "dedupe-words", "regular", "reorder",
 ]
 
 

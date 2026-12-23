@@ -34,7 +34,7 @@ filenametools cleaner -n -r fonts/      # preview the clean-up
 filenametools cleaner -r fonts/         # do it
 ```
 
-A good order: `check`, then `cleaner` (or the single commands you need), then `regular`, then the `reorder` commands.
+A good order: `check`, then `cleaner` (or the single commands you need), then `regular`, then `reorder`.
 
 ## Part of a set of font tools
 
@@ -69,9 +69,26 @@ The [run order](https://andrewsipe.github.io/FontCore/run-order.html) page expla
 | `capitalize` | Capitalizes the word after the hyphen. `-F Condensed` also sets a word apart: `boldcondensed` becomes `BoldCondensed` |
 | `hyphenation` | Puts the hyphen in a consistent place |
 | `regular` | Adds a missing `Regular` |
-| `reorder` | `reorder widths`, `slopes` or `optical` moves those words into place; `reorder replace -F WORD` moves words you name to just after the hyphen |
+| `reorder` | Puts widths, slopes and optical sizes in place, or moves the words you name |
+| `groups` | Shows and changes the word lists that `reorder` uses |
 
-The older command names (`reorder-widths` and so on) and script names still work. The [docs site](https://andrewsipe.github.io/Filename_Tools/) has more.
+### Moving words with `reorder`
+
+On its own, `reorder` writes the standard order, `Family[Optical]-[Width][the rest][Slope]`. An optical size is a word like `Display` or `Text`, for the size a font is drawn for.
+
+```bash
+filenametools reorder -n -r fonts/                       # preview the standard order
+filenametools reorder widths fonts/                      # only the widths
+filenametools reorder Alt --after weights fonts/         # Probe-AltBold  → Probe-BoldAlt
+filenametools reorder Large --before hyphen fonts/       # Probe-LargeBold → ProbeLarge-Bold
+filenametools reorder weights:Fett --after widths fonts/ # Probe-FettWide → Probe-WideFett
+```
+
+The first part moves, and the part after `--before` or `--after` stays where it is. Each can be a group (`weights`, `widths`, `slopes`, `optical`), your own words, or both. A word you name goes right beside the other part. A whole group moves only when it's on the wrong side.
+
+`filenametools groups weights` shows the words in a group. Add one with `filenametools groups weights --add Slim`.
+
+The older names `reorder-widths`, `reorder-slopes`, `reorder-optical` and `capitalize-after-hyphen` still work. The [docs site](https://andrewsipe.github.io/Filename_Tools/) has more.
 
 ## Development
 

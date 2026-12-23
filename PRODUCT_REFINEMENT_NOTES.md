@@ -24,8 +24,8 @@ No other base/`*Enhanced*` pairs exist in this package. Other scripts are single
 | `FNT_HyphenationConsistency.py` | Hyphen consistency |
 | `FNT_WordDeduplicator.py` | Duplicate word removal |
 | `FNT_RegularInserterEnhanced.py` | Insert missing Regular (canonical) |
-| `FNT_ReorderWidths.py` / `FNT_ReorderSlopes.py` / `FNT_ReorderOpticalSizes.py` | Term reorder |
-| `FNT_ReorderFind-n-Replace.py` | Reorder via find/replace patterns |
+| `reorder.py` | Standard order in one run, and `--before` / `--after` |
+| `word_groups.py` | The word groups `reorder` uses, and the `groups` command |
 | `FNT_PatternAnalyzer.py` | Sequence/pattern stats on a filename list |
 | `FNT_CorpusPatternAnalyzer.py` | N-gram / corpus report, printed on screen |
 
@@ -63,16 +63,23 @@ Enhanced is **not** a strict behavioral superset. Declutter chose Enhanced as th
 
 - No metrics-checkpoint junk found in this folder.
 - `raw_github_urls.txt` is PushCore noise (same as other packages). (File removed and gitignored 2026-11-20.)
-- README omits some active scripts (e.g. `FNT_ReorderSlopes.py`); refresh on product pass.
 
 ## Packaging pass (2026-11-20)
 
 - Package `filenametools/` with a thin dispatcher (`filenametools <target>`); scripts unchanged inside it. Targets are a mechanical kebab-case of the script names; revisit when the tools are regrouped.
 - Used most: `normalize`, `reorder-widths`, `reorder-slopes`, `capitalize-after-hyphen`. Some scripts were bespoke one-offs.
-- Fixed 2026-11-20 (0.2.1): `corpus` divided by zero when no terms were discovered. Open: the `FNT_Reorder*` trio and the two RegularInserter versions still overlap.
+- Fixed 2026-11-20 (0.2.1): `corpus` divided by zero when no terms were discovered. Open: the two RegularInserter versions still overlap.
 
 ## Regrouping pass (2026-11-22)
 
 - `filenametools -h` and the README now group the 17 targets by job, in the order a run usually goes: look first (`check`, `patterns`, `corpus`), the one-go `cleaner`, fix the words, fix hyphens and add Regular, put the terms in order. Names are unchanged, so nothing that calls them breaks.
 - `patterns` and `corpus` read their arguments by hand, so `-h` used to run them on a path called `-h`. The dispatcher now answers `-h` for both. `patterns` reads a *text file of filenames*, not fonts; `corpus` reads fonts.
-- Open (the owner's call, not changed here): the three `reorder-*` commands overlap and could become one `reorder` with a term-family choice; `abbreviations` and `styles` both expand abbreviations; `compound` joins and splits in the direction `SemiBold` -> `Semi Bold`, while the house style for names is one word (`Semibold`), and its table has entries that disagree with FontCore's; the docsite is still the starter template.
+- Open (the owner's call, not changed here): `abbreviations` and `styles` both expand abbreviations; `compound` joins and splits in the direction `SemiBold` -> `Semi Bold`, while the house style for names is one word (`Semibold`), and its table has entries that disagree with FontCore's; the docsite is still the starter template.
+
+## One reorder command (2026-12-23)
+
+- The four `FNT_Reorder*` scripts (3,377 lines) became `reorder.py` and `word_groups.py`. The grammar is the owner's: WHAT, `--before` or `--after`, WHERE, with groups as ordinary arguments on both sides instead of subcommands.
+- Each word belongs to one group, and the longest match wins, so `UltraCondensed` is a width and not the weight Ultra.
+- A named word goes right beside WHERE. A group moves only when it's on the wrong side of something that is in the name.
+- Edited groups reach `reorder` only. A word that is right everywhere goes into FontCore.
+- Not built: groups of your own (`effects: Outline,Shadow`), and moving numbers.

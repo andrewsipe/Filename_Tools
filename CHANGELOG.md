@@ -1,5 +1,33 @@
 # Changelog
 
+## [Unreleased]
+
+`reorder` is one command now. It replaces `reorder widths`, `slopes`, `optical` and `replace`, which were four separate tools.
+
+### Added
+- `reorder fonts/` puts everything in the standard order in one run: `Family[Optical]-[Width][the rest][Slope]`. `reorder widths`, `reorder slopes` and `reorder optical` still do one part, and so do the older names such as `reorder-widths`.
+- `reorder WHAT --before WHERE` and `--after WHERE` move words next to others. `reorder Alt --after weights` turns `Probe-AltBold` into `Probe-BoldAlt`. WHAT and WHERE can be a group (`weights`, `widths`, `slopes`, `optical`), your own words, or both (`weights:Slim,Fett`). WHERE can also be `hyphen`.
+- `groups` shows the words in each group, and `--add`, `--remove` and `--reset` change them. Your changes are saved for `reorder` only, and its preview says when it uses them.
+
+### Changed
+- A slope word in the family name stays there. Before, `ProbeCursive-Light` became `Probe-LightCursive`.
+- A width leaves the family name only when it's the last word there and the style has no width of its own. Before, it was taken from anywhere in the name.
+- A number or a short code in front of a width stays in front, as in `57Condensed` or `LNarrow`.
+- Big, Fine, Head, Large, Small and Tall move only when you name them, as in `reorder Large --before hyphen`.
+- `Alt` and `Smallcaps` no longer move to the end on their own. Use `reorder Alt,Smallcaps --before slopes`.
+- A name with no hyphen or more than one is left alone and counted. So is a name such as `Probe-Text`, which would lose its whole style.
+- If a path doesn't exist, `reorder` stops before it renames anything.
+- `cleaner` uses the same code, so the same rules apply to its width and optical-size steps.
+
+### Fixed
+- Only whole words move. Before, `Probe-TextureBold` became `ProbeText-ureBold`, and `Smallcaps` could be cut into `Small` and `caps`.
+- A number stays with the word you move: `Alt4` is no longer split into `4` and `Alt`.
+- A copy mark such as `~1` or ` (1)` stays at the end.
+
+### Removed
+- `reorder replace`. Use `reorder WORD --after hyphen`.
+- The options `-ma` and `-mb` (use `--before` and `--after`), `--add-width`, `--add-slope` and `--add-optical` (use `groups`, or name the words), `-F` on `reorder`, and `--move-ahead-number`, `--move-behind-number`, `--do-not-move` and `--leading-zero`.
+
 ## [0.9.0] - 2026-12-22
 
 ### Changed

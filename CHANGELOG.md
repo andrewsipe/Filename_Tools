@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.11.1] - 2026-12-28
+
+FontCore 0.26.0 vendored (see `FontCore/VENDOR.md`).
 
 ### Fixed
 - `reorder` and `pipeline` now move a width that stands in the middle of the family name: `ProbeExtendedInktrapSoft-Bold` becomes `ProbeInktrapSoft-ExtendedBold`. Before, only a width at the end of the family moved, and the others were skipped without a word. The width moves when the run also has the family without it, or in another width. Otherwise it may be part of the name, as in `ProbeWideRule`, so the font is left alone and the summary says why.

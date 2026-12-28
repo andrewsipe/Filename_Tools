@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.11.2] - 2026-12-28
+
+FontCore 0.28.0 vendored (see `FontCore/VENDOR.md`).
 
 ### Changed
 - Each rename is one line: the old and new name stand beside the label. In a narrow window the new name goes right under the old one.

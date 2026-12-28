@@ -63,6 +63,7 @@
 
     <h2>Moving words</h2>
     <p>On its own, <code>reorder</code> writes <code>Family[Optical]-[Width][the rest][Slope]</code>. An optical size is a word like <code>Display</code> or <code>Text</code>, for the size a font is drawn for.</p>
+    <p>A width can also stand in the family name. One at the end moves: <code>ProbeCondensed-Light</code> → <code>Probe-CondensedLight</code>. One in the middle moves only when the run also has the family without it, or in another width: <code>ProbeWideSoft-Bold</code> → <code>ProbeSoft-WideBold</code> when there is a <code>ProbeSoft</code>. Otherwise it may be part of the name, so it stays and the summary says so. Run whole families together.</p>
     <p>To move other words, say what moves and where: <code>reorder WHAT --before WHERE</code> or <code>reorder WHAT --after WHERE</code>. WHAT moves. WHERE stays.</p>
     <table>
       <thead><tr><th>Command</th><th>Result</th></tr></thead>

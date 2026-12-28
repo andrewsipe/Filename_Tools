@@ -70,6 +70,8 @@ The [run order](https://andrewsipe.github.io/FontCore/run-order.html) page expla
 
 On its own, `reorder` writes the standard order, `Family[Optical]-[Width][the rest][Slope]`. An optical size is a word like `Display` or `Text`, for the size a font is drawn for.
 
+A width can also stand in the family name. One at the end moves: `ProbeCondensed-Light` → `Probe-CondensedLight`. One in the middle moves only when the run also has the family without it, or in another width: `ProbeWideSoft-Bold` → `ProbeSoft-WideBold` when there is a `ProbeSoft`. Otherwise it may be part of the name, so it stays and the summary says so. Run whole families together.
+
 ```bash
 filenametools reorder -n -r fonts/                       # preview the standard order
 filenametools reorder widths fonts/                      # only the widths

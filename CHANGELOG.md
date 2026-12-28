@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- `reorder` and `pipeline` now move a width that stands in the middle of the family name: `ProbeExtendedInktrapSoft-Bold` becomes `ProbeInktrapSoft-ExtendedBold`. Before, only a width at the end of the family moved, and the others were skipped without a word. The width moves when the run also has the family without it, or in another width. Otherwise it may be part of the name, as in `ProbeWideRule`, so the font is left alone and the summary says why.
+
 ## [0.11.0] - 2026-12-23
 
 `pipeline` replaces `cleaner`, and there are fewer commands: 8 instead of 15.

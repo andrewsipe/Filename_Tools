@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from filenametools.reorder import arrange, move
+from filenametools.reorder import arrange, families_with_widths, move
 from filenametools.word_groups import builtin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,6 +65,29 @@ def test_the_standard_order(stem, expected):
 )
 def test_names_the_standard_order_leaves_alone(stem):
     assert arrange(stem, GROUPS)[0] == stem
+
+
+@pytest.mark.parametrize("others, stem, expected", [
+    (["ProbeInktrapSoft-Bold"], "ProbeExtendedInktrapSoft-BoldItalic", "ProbeInktrapSoft-ExtendedBoldItalic"),
+    (["ProbeWideSoft-Bold"], "ProbeExtendedSoft-Bold", "ProbeSoft-ExtendedBold"),  # two widths, and no normal one
+    (["Probe Soft-Bold"], "Probe Wide Soft-Bold", "Probe Soft-WideBold"),
+    (["Probe-Bold", "ProbeWideRule-Light"], "ProbeWideRule-Bold", "ProbeWideRule-Bold"),  # part of the name
+    (["ProbeSoft-Bold"], "ProbeWideSoft-CondensedBold", "ProbeWideSoft-CondensedBold"),  # the style has its own width
+])
+def test_a_width_inside_a_family_moves_when_the_other_names_show_it_is_one(others, stem, expected):
+    known = families_with_widths([*others, stem], GROUPS)
+    assert arrange(stem, GROUPS, known=known)[0] == expected
+    assert arrange(expected, GROUPS, known=families_with_widths([*others, expected], GROUPS))[0] == expected
+    assert bool(arrange(stem, GROUPS, known=known)[1]) == ("Rule" in stem)  # it says so when it can't tell
+
+
+@pytest.mark.parametrize("command", [("reorder",), ("reorder", "widths"), ("pipeline",)])
+def test_a_width_inside_a_family_moves_from_the_command_line(tmp_path, command):
+    for stem in ("ProbeSoft-Bold", "ProbeWideSoft-Bold", "GadgetWideRule-Bold"):
+        (tmp_path / f"{stem}.otf").touch()
+    r = _cli(*command, tmp_path, "--no-preview")
+    assert _names(tmp_path) == ["GadgetWideRule-Bold", "ProbeSoft-Bold", "ProbeSoft-WideBold"]
+    assert "middle of the family name" in _text(r)
 
 
 @pytest.mark.parametrize("stem", ["ProbeBoldCondensed", "Probe-Condensed-Bold", "-Bold", "Probe-"])

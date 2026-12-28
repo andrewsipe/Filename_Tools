@@ -6,7 +6,7 @@ import argparse
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Collection, List, NamedTuple, Sequence, Tuple
+from typing import Collection, Iterable, List, NamedTuple, Sequence, Tuple
 
 from filenametools.renaming import add_options, iter_target_files, rename_all
 from filenametools.variable_names import is_variable_filename
@@ -17,6 +17,7 @@ _ENDING = re.compile(r"(\.[^-]*|~\d+| copy| ?\(\d+\)| \d+|#\d+)$", re.IGNORECASE
 _CODE = re.compile(r"(No)?\d+(pt)?|[A-Z]{1,3}")  # 57Condensed, LNarrow: a code in front of the width stays in front
 _NOT_ONE_HYPHEN = "no hyphen, or more than one"
 _NO_STYLE = "nothing would be left after the hyphen"
+_ONLY_FAMILY = "a width in the middle of the family name, and no font here shows the family without it or in another width"
 
 
 class Found(NamedTuple):
@@ -85,8 +86,31 @@ def _front(style: str, found: Sequence[Found]) -> int:
     return len(code) if _CODE.fullmatch(code) else 0
 
 
-def arrange(stem: str, groups: Groups, parts: Collection[str] = STANDARD) -> Tuple[str, str]:
-    """The stem as Family[Optical]-[Width][the rest][Slope], and why it was left alone if it was."""
+def _middle_width(family: str, groups: Groups) -> Tuple[str, str]:
+    """(the family without the one width inside it, that width), or empty strings."""
+    widths = [f for f in find(family, groups) if f.kind == "widths" and f.start]
+    if len(widths) != 1 or widths[0].end == len(family):
+        return "", ""
+    return _tidy(_without(family, widths)), family[widths[0].start : widths[0].end]
+
+
+def families_with_widths(stems: Iterable[str], groups: Groups) -> set:
+    """The families, without a width, that these names show to come in more than one width.
+
+    ProbeSoft beside ProbeWideSoft says Wide is a width there. In ProbeWideRule alone it may be part of the name."""
+    families = {f for f, _, _ in map(_split, stems) if f}
+    seen: dict = {}
+    for f in families:
+        base, width = _middle_width(f, groups)
+        if base:
+            seen.setdefault(base, set()).add(width)
+    return {base for base, widths in seen.items() if base in families or len(widths) > 1}
+
+
+def arrange(stem: str, groups: Groups, parts: Collection[str] = STANDARD, known: Collection[str] = ()) -> Tuple[str, str]:
+    """The stem as Family[Optical]-[Width][the rest][Slope], and why it was left alone if it was.
+
+    ``known`` comes from ``families_with_widths``: a width in the middle of any other family stays."""
     family, style, ending = _split(stem)
     if not style:
         return stem, _NOT_ONE_HYPHEN
@@ -101,6 +125,12 @@ def arrange(stem: str, groups: Groups, parts: Collection[str] = STANDARD) -> Tup
         last = find(family, groups)[-1:]
         if last and last[0].kind == "widths" and last[0].start and last[0].end == len(family):
             family, width = family[: last[0].start], family[last[0].start :]
+        else:
+            base, inside = _middle_width(family, groups)
+            if base in known:
+                family, width = base, inside
+            elif base:
+                why = why or _ONLY_FAMILY
     code = style[: _front(style, found)] if width else ""
     rest = _without(style, widths + slopes + optical)[len(code) :]
     return f"{_tidy(family + text(optical))}-{_tidy(code + width + rest.lstrip() + text(slopes))}{ending}", why
@@ -204,16 +234,15 @@ def main(argv: Sequence[str]) -> int:
             parser.error(f"'{path}' isn't a file or folder. Nothing was renamed. {hint}A word with a space needs quotes around it")
 
     groups = groups_in_use()
-    plan, left, total = [], [], 0
-    for root in paths:
-        for path in iter_target_files(Path(root), args.recursive):
-            total += 1
-            if is_variable_filename(path.name):  # set by fontrenamer from the font's tables
-                continue
-            new, why = move(path.stem, what, place, where, groups) if where else arrange(path.stem, groups, first.groups if what else STANDARD)
-            if new != path.stem:
-                plan.append((path, path.with_name(new + path.suffix)))
-            if why:
-                left.append((path, why))
+    files = [path for root in paths for path in iter_target_files(Path(root), args.recursive)]
+    static = [path for path in files if not is_variable_filename(path.name)]  # fontrenamer sets the others from the font's tables
+    known = families_with_widths((path.stem for path in static), groups)
+    plan, left = [], []
+    for path in static:
+        new, why = move(path.stem, what, place, where, groups) if where else arrange(path.stem, groups, first.groups if what else STANDARD, known)
+        if new != path.stem:
+            plan.append((path, path.with_name(new + path.suffix)))
+        if why:
+            left.append((path, why))
 
-    return rename_all(args, plan, total, left)
+    return rename_all(args, plan, len(files), left)

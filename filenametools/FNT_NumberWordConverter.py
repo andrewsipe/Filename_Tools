@@ -479,7 +479,7 @@ def perform_rename(
 
     # Use same StatusIndicator for both dry-run and normal mode
     # DRY prefix will be added automatically when dry_run=True
-    cs.StatusIndicator("updated", dry_run=dry_run).add_message("rename").add_values(
+    cs.StatusIndicator("updated", dry_run=dry_run).add_values(
         old_value=original_value, new_value=destination.name
     ).emit()
 

@@ -58,7 +58,7 @@ def rename_all(
             cs.StatusIndicator("updated", dry_run=True).add_values(old_value=path.name, new_value=new.name).emit()
     if plan and not args.dry_run and not args.no_preview:
         count = "1 font" if len(plan) == 1 else f"{len(plan)} fonts"
-        if not cs.prompt_confirm(f"{count} will be renamed", action_prompt=f"Rename {count}?", default=True):
+        if not cs.prompt_confirm("", action_prompt=f"Rename {count}?", default=True):
             cs.StatusIndicator("info").add_message("Nothing was renamed").emit()
             return 0
 

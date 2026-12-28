@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- Each rename is one line: the old and new name stand beside the label. In a narrow window the new name goes right under the old one.
+- The question before renaming says how many fonts once, not twice.
+
 ## [0.11.1] - 2026-12-28
 
 FontCore 0.26.0 vendored (see `FontCore/VENDOR.md`).

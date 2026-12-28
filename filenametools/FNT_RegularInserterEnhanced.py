@@ -298,7 +298,6 @@ def perform_rename(
     # DRY prefix will be added automatically when dry_run=True
     msg = (
         cs.StatusIndicator("updated", dry_run=dry_run)
-        .add_message("rename")
         .add_values(old_value=decision.old_name, new_value=destination.name)
     )
     if show_reason:

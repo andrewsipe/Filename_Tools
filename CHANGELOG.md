@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- `check` now flags a variable font whose name says so twice, such as `ProbeVF-Variable` or `ProbeVariable-WidthVariable`, and suggests `Probe-Variable` or `Probe-WidthVariable`. `fontrenamer --variable-only` makes the change.
+
 ## [0.11.2] - 2026-12-28
 
 FontCore 0.28.0 vendored (see `FontCore/VENDOR.md`).

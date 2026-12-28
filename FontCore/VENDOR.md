@@ -3,7 +3,7 @@
 filenametools ships a minimal copy of [FontCore](https://github.com/andrewsipe/FontCore)
 so it installs without the full library, a submodule, or a symlink.
 
-**Source:** FontCore 0.28.0 (`v0.28.0-2-g6947021`)
+**Source:** FontCore 0.28.0 (`v0.28.0-8-g6ccf31f`)
 
 **Do not edit these files here.** Fix them in FontCore, then re-sync.
 

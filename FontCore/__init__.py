@@ -1,4 +1,4 @@
 """Vendored FontCore subset used by filenametools. Managed by tools/vendor_fontcore.py."""
 
 __fontcore_version__ = "0.28.0"
-__fontcore_source__ = "v0.28.0-2-g6947021"
+__fontcore_source__ = "v0.28.0-8-g6ccf31f"

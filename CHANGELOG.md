@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-29
+
+FontCore 0.28.0 vendored (see `FontCore/VENDOR.md`).
+
 ### Changed
 - `check` flags two-letter short forms such as `Bd`, `Lt` and `Cn`, and shows what they may stand for.
 - `check` flags a copy number such as `~001`, and copy marks such as `copy 2` and `Copy2`.

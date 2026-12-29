@@ -41,6 +41,10 @@ def _normalize(stem, **options):
         # no hyphen: the spaces are all that shows where the family ends
         ("Probe Bold Italic", "Probe Bold Italic"),
         ("ProbeSemiBold", "ProbeSemibold"),
+        # a copy mark stays as it is, so it can still be seen
+        ("Probe-Semi Bold copy 2", "Probe-Semibold copy 2"),
+        ("Probe-BoldIt~001", "Probe-BoldItalic~001"),
+        ("Probe-bold (1)", "Probe-Bold (1)"),
         # Regular is the `regular` command's job
         ("Probe-ScriptPro", "Probe-ScriptPro"),
     ],
@@ -97,6 +101,8 @@ def test_dedupe_words(stem, expected):
         ("Probe-ExtraCondensed", "Probe-ExtraCondensedRegular"),
         ("Probe-XXWideItalic", "Probe-XXWideRegularItalic"),
         ("Probe-Condensedish", "Probe-Condensedish"),
+        ("Probe~001", "Probe-Regular~001"),
+        ("Probe-Italic copy", "Probe-RegularItalic copy"),
     ],
 )
 def test_regular_adds_no_second_weight(stem, expected):

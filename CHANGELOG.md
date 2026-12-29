@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- `check` flags two-letter short forms such as `Bd`, `Lt` and `Cn`, and shows what they may stand for.
+- `check` flags a copy number such as `~001`, and copy marks such as `copy 2` and `Copy2`.
+
+### Fixed
+- `normalize`, `regular` and `pipeline` leave a copy mark as it is, at the end. Before, `Probe-Bold copy 2` became `Probe-BoldCopy2`, which hid the mark, and `Probe~001` became `Probe~001-Regular` instead of `Probe-Regular~001`.
+
 ## [0.11.3] - 2026-12-28
 
 FontCore 0.28.0 vendored (see `FontCore/VENDOR.md`).

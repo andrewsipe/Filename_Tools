@@ -22,6 +22,7 @@ from typing import List, Optional, Sequence
 # ruff: noqa: E402
 
 import FontCore.core_console_styles as cs
+from filenametools.renaming import split_copy_mark
 from filenametools.variable_names import house_form, is_variable_filename
 from FontCore.core_font_style_dictionaries import (
     MODIFIERS,
@@ -78,7 +79,11 @@ def _subsequence(small: str, big: str) -> bool:
 
 def _candidates(token: str) -> List[str]:
     t = token.lower()
-    if len(t) < 3 or t in _KNOWN:
+    if t in _KNOWN:
+        return []
+    if re.fullmatch(r"[A-Z][b-df-hj-np-tv-z]", token):  # Bd, Lt, Cn; not SC, pt or No
+        return [w for w in _TARGETS if w.lower().startswith(t[0]) and _subsequence(t, w.lower())]
+    if len(t) < 3:
         return []
     return [w for w in _TARGETS if len(t) < len(w) and w.lower().startswith(t[0]) and _subsequence(t, w.lower()) and (w.lower().startswith(t) or w[-1].lower() == t[-1])]
 
@@ -121,10 +126,9 @@ def check_stem(stem: str, records: Optional[Records] = None) -> List[Finding]:
         return _variable_findings(stem)
 
     # copy suffixes first, so they don't confuse the other checks
-    copy = re.search(r"\s*(\(\d+\)|copy( \d+)?)\s*$", stem, re.I)
+    stem, copy = split_copy_mark(stem)
     if copy:
-        found.append(Finding("copy-suffix", f"ends in '{copy.group(0).strip()}' (a copied file?)", stem[: copy.start()].strip()))
-        stem = stem[: copy.start()]
+        found.append(Finding("copy-suffix", f"ends in '{copy.strip()}' (a copied file?)", stem.strip()))
 
     tidy = re.sub(r"\s*-\s*", "-", re.sub(r"\s{2,}", " ", stem)).strip()
     if tidy != stem:
@@ -150,13 +154,13 @@ def check_stem(stem: str, records: Optional[Records] = None) -> List[Finding]:
     record_words = _words(" ".join(filter(None, [records.style, records.full])) if records else "")
     for tok in style_tokens:
         low = tok.lower()
-        if low in _KNOWN or len(low) < 3:
+        guesses = _candidates(tok)
+        if low in _KNOWN or (len(low) < 3 and not guesses):
             continue
         from_record = [w for w in (records and _tokens(records.style + " " + records.full) or []) if len(w) > len(low) and w.lower().startswith(low[0]) and _subsequence(low, w.lower())]
         if from_record:
             found.append(Finding("cut-short", f"'{tok}' looks cut short; the font's name record says {from_record[0]}", from_record[0]))
             continue
-        guesses = _candidates(tok)
         if guesses:
             found.append(Finding("cut-short", f"'{tok}' looks cut short (possible: {', '.join(guesses)})", guesses[0]))
 

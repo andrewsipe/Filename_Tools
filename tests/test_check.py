@@ -61,9 +61,25 @@ def test_a_lowercase_style():
     assert "lowercase-style" in codes("Probe-bold")
 
 
-@pytest.mark.parametrize("stem", ["Probe-Bold (1)", "Probe-Bold copy", "Probe-Bold(2)"])
+@pytest.mark.parametrize("stem", ["Probe-Bold (1)", "Probe-Bold copy", "Probe-Bold(2)", "Probe-Bold copy 2", "Probe-BoldCopy2", "Probe-Bold~001"])
 def test_copy_suffixes(stem):
     assert "copy-suffix" in codes(stem)
+
+
+@pytest.mark.parametrize("stem", ["Probe-Photocopy", "Probe-Copy", "Copy-Bold"])
+def test_a_name_that_only_has_copy_in_it(stem):
+    assert "copy-suffix" not in codes(stem)
+
+
+@pytest.mark.parametrize("stem, word", [("Probe-Bd", "Bold"), ("Probe-LtItalic", "Light"), ("Probe-BoldCn", "Condensed"), ("Probe-ExBold", "Extended")])
+def test_two_letter_short_forms(stem, word):
+    found = [f for f in check_stem(stem) if f.code == "cut-short"]
+    assert len(found) == 1 and word in found[0].message
+
+
+@pytest.mark.parametrize("stem", ["Probe-BoldSC", "Probe-LightOsF", "Probe-BoldSs01", "Probe-17ptBold", "Probe-XLBold", "Probe-HiRes"])
+def test_two_letters_that_are_no_short_form(stem):
+    assert "cut-short" not in codes(stem, Records(style="Bold", full="Probe Sans Bold"))
 
 
 def test_the_name_table_disagrees_with_the_filename():

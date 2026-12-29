@@ -25,7 +25,7 @@ from typing import List, Sequence, Tuple
 # ruff: noqa: E402
 
 import FontCore.core_console_styles as cs
-from filenametools.renaming import taken
+from filenametools.renaming import split_copy_mark, taken
 from filenametools.variable_names import is_variable_filename
 import FontCore.core_file_collector as collector
 from FontCore.core_font_style_dictionaries import COMPOUND_NORMALIZATIONS
@@ -268,6 +268,7 @@ def normalize_filename(
     stem, suffixes = split_stem_and_suffixes(filename)
     if not stem:
         return filename, []
+    stem, copy = split_copy_mark(stem)
 
     capitals = titlecase_allcaps(stem, find) if title_case else stem
     capitals = set_words_apart(capitalize_words(capitals), find)
@@ -349,7 +350,7 @@ def normalize_filename(
         return filename, []
 
     # Reconstruct full filename
-    normalized_name = f"{result}{suffixes}"
+    normalized_name = f"{result}{copy}{suffixes}"
     return normalized_name, replaced_terms
 
 

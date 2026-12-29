@@ -29,7 +29,7 @@ from typing import Sequence, Set, Tuple
 # ruff: noqa: E402
 
 import FontCore.core_console_styles as cs
-from filenametools.renaming import iter_target_files, taken, unique_destination
+from filenametools.renaming import iter_target_files, split_copy_mark, taken, unique_destination
 from filenametools.reorder import find
 from filenametools.variable_names import is_variable_filename
 from filenametools.word_groups import builtin, group_pattern
@@ -202,6 +202,7 @@ def build_new_filename(original_name: str) -> Tuple[str, bool, str]:
     stem, suffixes = split_stem_and_suffixes(original_name)
     if not stem:
         return original_name, False, "no_stem"
+    stem, copy = split_copy_mark(stem)
 
     # Split by last hyphen
     if "-" in stem:
@@ -238,7 +239,7 @@ def build_new_filename(original_name: str) -> Tuple[str, bool, str]:
         # Edge case: shouldn't happen, but handle gracefully
         final_stem = family_part
 
-    final_name = f"{final_stem}{suffixes}"
+    final_name = f"{final_stem}{copy}{suffixes}"
 
     return final_name, True, reason
 

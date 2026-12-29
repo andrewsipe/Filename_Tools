@@ -57,7 +57,7 @@ The [run order](https://andrewsipe.github.io/FontCore/run-order.html) page expla
 
 | Command | What it does |
 |---|---|
-| `check` | Lists filenames that need a look: no hyphen, extra hyphens, stray spaces, cut-short words like `Cond`, a filename that disagrees with the font's names |
+| `check` | Lists filenames that need a look: no hyphen, extra hyphens, stray spaces, cut-short words like `Cond` or `Bd`, copy marks like `~001`, a filename that disagrees with the font's names |
 | `pipeline` | Runs `normalize`, `regular` and `reorder` in one go: `Probe-italic Condensed` → `Probe-CondensedRegularItalic` |
 | `normalize` | Fixes the spelling and capitals of words: `Semi Bold` → `Semibold`, `bold` → `Bold`. `-F Condensed` also sets a word apart: `boldcondensed` → `BoldCondensed` |
 | `numbers` | Number words to digits (`One` → `1`; needs `word2number`) |

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 from typing import Iterator, Sequence, Tuple
 
@@ -14,6 +15,15 @@ def iter_target_files(root: Path, recursive: bool) -> Iterator[Path]:
     """The font files at root (a file or a folder), never other files and never hidden ones."""
     for path in iter_font_files([root], recursive):
         yield Path(path)
+
+
+_COPY_MARK = re.compile(r"(?<=[^-\s])(?:\s*\(\d+\)|\s*~\d+|(?:\s+[Cc]|C)opy\s?\d*)\s*$")
+
+
+def split_copy_mark(stem: str) -> Tuple[str, str]:
+    """The name and the mark of a copied file at its end, if any: " copy 2", " (1)" or "~001"."""
+    mark = _COPY_MARK.search(stem)
+    return (stem[: mark.start()], mark[0]) if mark else (stem, "")
 
 
 def taken(destination: Path, source: Path) -> bool:
